@@ -1,0 +1,75 @@
+"""Single entry point exposing every auto-toolkit utility as a subcommand.
+
+Usage:
+    autotoolkit organize ~/Downloads --dry-run
+    autotoolkit portscan localhost 1 1024 --verbose
+    autotoolkit duplicates ~/Pictures --delete --dry-run
+    autotoolkit rename ~/Photos --pattern "IMG_" --replace "vacation_"
+    autotoolkit disk-usage ~/Videos --top 20
+    autotoolkit resize-images --source . --output ./resized --size 1024
+    autotoolkit pdf2audio book.pdf --output book.mp3
+    autotoolkit api https://api.example.com/data --method get
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from typing import List, Optional
+
+from . import (
+    api_client,
+    bulk_renamer,
+    disk_usage,
+    duplicate_finder,
+    file_organizer,
+    image_resizer,
+    pdf_to_audio,
+    port_scanner,
+)
+from . import __version__
+
+SUBCOMMANDS = {
+    "organize": (file_organizer, "Sort files into folders by type"),
+    "portscan": (port_scanner, "Multi-threaded TCP port scanner"),
+    "duplicates": (duplicate_finder, "Find/remove duplicate files by hash"),
+    "rename": (bulk_renamer, "Pattern-based batch file renaming"),
+    "disk-usage": (disk_usage, "Show largest folders/files in a tree"),
+    "resize-images": (image_resizer, "Batch-resize images"),
+    "pdf2audio": (pdf_to_audio, "Convert a PDF's text into audio"),
+    "api": (api_client, "Send an HTTP request and save the response"),
+}
+
+
+def main(argv: Optional[List[str]] = None) -> None:
+    argv = sys.argv[1:] if argv is None else argv
+
+    parser = argparse.ArgumentParser(prog="autotoolkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--version", action="version", version=f"auto-toolkit-cli {__version__}")
+    subparsers = parser.add_subparsers(dest="command")
+    for name, (_module, help_text) in SUBCOMMANDS.items():
+        subparsers.add_parser(name, help=help_text, add_help=False)
+
+    # Parse just enough to route to the right module; the rest of argv is
+    # forwarded to that module's own argparse parser.
+    if not argv or argv[0] in ("-h", "--help"):
+        parser.print_help()
+        if not argv:
+            print("\nAvailable commands:")
+            for name, (_module, help_text) in SUBCOMMANDS.items():
+                print(f"  {name:<15} {help_text}")
+        return
+    if argv[0] == "--version":
+        parser.parse_args(argv)
+        return
+
+    command, rest = argv[0], argv[1:]
+    if command not in SUBCOMMANDS:
+        parser.error(f"Unknown command '{command}'. Run 'autotoolkit --help' to see available commands.")
+
+    module, _help_text = SUBCOMMANDS[command]
+    module.main(rest)
+
+
+if __name__ == "__main__":
+    main()
