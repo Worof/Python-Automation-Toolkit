@@ -2,19 +2,44 @@
 
 from __future__ import annotations
 
-import json
 import os
 import sys
-from typing import Optional
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
 
-# Undo logs live inside the folder they describe, so --undo works from anywhere.
+# Undo history lives inside the folder it describes, so --undo works from anywhere.
 ORGANIZE_LOG = ".autotoolkit_organize.json"
 RENAME_LOG = ".autotoolkit_rename.json"
 LOG_NAMES = frozenset({ORGANIZE_LOG, RENAME_LOG})
 
+# Files the operating system or a browser is using; moving them breaks things.
+SYSTEM_FILES = frozenset({"desktop.ini", "thumbs.db", ".ds_store", ".localized"})
+UNFINISHED_EXTENSIONS = (".crdownload", ".part", ".partial", ".download", ".tmp")
+
+# Deleting or renaming inside these corrupts a repository.
+REPOSITORY_FOLDERS = frozenset({".git", ".hg", ".svn"})
+
 
 def warn(message: str) -> None:
     print(message, file=sys.stderr)
+
+
+def warn_unreadable(error: OSError) -> None:
+    """For os.walk(onerror=...), which otherwise skips such folders silently."""
+    warn(f"Can't read '{error.filename}': {error.strerror}")
+
+
+def is_off_limits(filename: str) -> bool:
+    """True for our own logs, system files and downloads still in progress."""
+    name = filename.lower()
+    return (
+        name in LOG_NAMES
+        or name in SYSTEM_FILES
+        or name.startswith((".autotoolkit_tmp_", "~$"))
+        or name.endswith(UNFINISHED_EXTENSIONS)
+    )
 
 
 def require_directory(path: str) -> None:
@@ -23,17 +48,45 @@ def require_directory(path: str) -> None:
         raise SystemExit(f"Not a directory: {path}")
 
 
-def write_log(path: str, record: dict) -> None:
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(record, f, indent=2)
+def require_safe_directory(path: str, allow_home: bool = False) -> None:
+    """Exit unless path is a folder that is reasonable to change in bulk."""
+    require_directory(path)
+    folder = Path(path).resolve()
+    if folder == Path(folder.anchor):
+        raise SystemExit(f"Refusing to change files in {folder}: it is the root of a drive.")
+
+    if os.name == "nt":
+        names = ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData")
+        system = [os.environ[name] for name in names if os.environ.get(name)]
+    else:
+        system = ["/bin", "/boot", "/dev", "/etc", "/lib", "/proc", "/sbin", "/sys", "/usr", "/System", "/Library", "/Applications"]
+    for root in system:
+        root_path = Path(root).resolve()
+        if folder == root_path or root_path in folder.parents:
+            raise SystemExit(f"Refusing to change files in {folder}: it belongs to the operating system.")
+
+    if not allow_home and folder == Path.home().resolve():
+        raise SystemExit(f"Refusing to change files in {folder}: pick a folder inside it, such as Desktop.")
 
 
-def read_log(path: str) -> Optional[dict]:
-    """Return the undo record at path, or None if there isn't one."""
-    if not os.path.exists(path):
-        return None
+@contextmanager
+def atomic_path(path: str) -> Iterator[str]:
+    """Yield a temporary path that replaces path only if the block succeeds.
+
+    A crash or full disk then leaves the previous file (or nothing) behind,
+    never half a file.
+    """
+    folder, name = os.path.split(os.path.abspath(path))
+    handle, temporary = tempfile.mkstemp(prefix=".autotoolkit_tmp_", suffix=os.path.splitext(name)[1], dir=folder)
+    os.close(handle)
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except ValueError:
-        raise SystemExit(f"{path} is not a valid undo log.")
+        yield temporary
+        if os.name != "nt":  # mkstemp files are private; use normal permissions
+            umask = os.umask(0)
+            os.umask(umask)
+            os.chmod(temporary, 0o666 & ~umask)
+        os.replace(temporary, path)
+    except BaseException:
+        if os.path.exists(temporary):
+            os.remove(temporary)
+        raise

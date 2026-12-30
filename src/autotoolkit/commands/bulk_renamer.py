@@ -7,14 +7,8 @@ import os
 import re
 from typing import Collection, List, Optional, Tuple
 
-from .._common import (
-    LOG_NAMES,
-    RENAME_LOG,
-    read_log,
-    require_directory,
-    warn,
-    write_log,
-)
+from .. import history
+from .._common import RENAME_LOG, is_off_limits, require_directory, require_safe_directory, warn
 
 
 def plan_renames(
@@ -31,7 +25,7 @@ def plan_renames(
     filenames = sorted(
         f
         for f in os.listdir(directory)
-        if f not in LOG_NAMES and f not in exclude and os.path.isfile(os.path.join(directory, f))
+        if not is_off_limits(f) and f not in exclude and os.path.isfile(os.path.join(directory, f))
     )
     plan = []
     counter = sequence_start
@@ -107,6 +101,7 @@ def apply_renames(
 ) -> List[Tuple[str, str]]:
     """Execute a rename plan. Returns the list of renames actually performed."""
     accepted = _resolve_conflicts(directory, plan)
+    runs = history.load_runs(log_file) if log_file else []  # fails now if damaged, not after renaming
     if dry_run:
         for old_name, new_name in accepted:
             print(f"[DRY RUN] '{old_name}' -> '{new_name}'")
@@ -158,7 +153,7 @@ def apply_renames(
             _unpark(directory, old_name, current)
         # Saved even if the run is interrupted, so what did change can be undone.
         if log_file and performed:
-            write_log(log_file, {"directory": os.path.abspath(directory), "renames": performed})
+            history.save_runs(log_file, runs + [history.new_run(directory, performed)])
 
     return performed
 
@@ -175,24 +170,35 @@ def _unpark(directory: str, old_name: str, current: dict) -> None:
     current[old_name] = old_name
 
 
-def undo_renames(log_file: str) -> None:
-    """Reverse the most recent rename run, as recorded in log_file."""
-    record = read_log(log_file)
-    if record is None:
-        print(f"No log file found at {log_file}; nothing to undo.")
-        return
-    if not isinstance(record, dict) or "renames" not in record:
-        raise SystemExit(f"{log_file} is not a rename log.")
+def undo_renames(log_file: str, directory: Optional[str] = None) -> bool:
+    """Reverse the most recent run in log_file. Call again to go further back.
 
-    renames = [(old_name, new_name) for old_name, new_name in record["renames"]]
-    reverted = apply_renames(record["directory"], [(new_name, old_name) for old_name, new_name in renames])
+    directory is where the files are now; it defaults to where they were.
+    Returns False if some files could not be renamed back.
+    """
+    runs = history.load_runs(log_file)
+    if not runs:
+        print("Nothing to undo.")
+        return True
 
-    # Keep only what still needs reverting, so undo can be retried but not repeated.
+    run = runs[-1]
+    base = directory or run["directory"]
+    renames = []
+    for old_name, new_name in run["changes"]:
+        if os.path.lexists(os.path.join(base, new_name)):
+            renames.append((old_name, new_name))
+        else:
+            warn(f"Can't restore '{old_name}': '{new_name}' is no longer there.")
+    reverted = apply_renames(base, [(new_name, old_name) for old_name, new_name in renames])
+
+    # Files that couldn't be renamed back stay in the history, so undo can be retried.
     remaining = [(old_name, new_name) for old_name, new_name in renames if (new_name, old_name) not in reverted]
     if remaining:
-        write_log(log_file, {"directory": record["directory"], "renames": remaining})
+        run["changes"] = remaining
     else:
-        os.remove(log_file)
+        runs.pop()
+    history.save_runs(log_file, runs)
+    return not remaining
 
 
 def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
@@ -205,20 +211,34 @@ def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
     parser.add_argument("--sequence-start", type=int, help="Append an incrementing number starting at this value")
     parser.add_argument("--sequence-digits", type=int, default=3, help="Zero-padding width for --sequence-start")
     parser.add_argument("--dry-run", action="store_true", help="Preview renames without applying them")
-    parser.add_argument("--log-file", help=f"Where to record renames for --undo (default: {RENAME_LOG} in the directory)")
-    parser.add_argument("--undo", action="store_true", help="Undo the last rename run in this directory")
+    parser.add_argument("--log-file", help=f"Where to keep the undo history (default: {RENAME_LOG} in the directory)")
+    parser.add_argument("--undo", action="store_true", help="Undo the last run in this directory")
+    parser.add_argument("--steps", type=int, default=1, metavar="N", help="With --undo, how many runs to undo (default: 1)")
+    parser.add_argument("--history", action="store_true", help="List the runs that can be undone")
     return parser
 
 
 def main(argv: Optional[List[str]] = None, prog: Optional[str] = None) -> None:
     args = build_parser(prog).parse_args(argv)
 
+    if args.steps < 1:
+        raise SystemExit("--steps must be at least 1.")
     require_directory(args.directory)
     log_file = args.log_file or os.path.join(args.directory, RENAME_LOG)
 
-    if args.undo:
-        undo_renames(log_file)
+    if args.history:
+        history.print_runs(log_file)
         return
+
+    if args.undo:
+        for _ in range(args.steps):
+            if not undo_renames(log_file, None if args.log_file else args.directory):
+                raise SystemExit("Some files could not be renamed back. Fix that and run --undo again.")
+            if not os.path.exists(log_file):
+                break
+        return
+
+    require_safe_directory(args.directory)
 
     log_in_directory = os.path.realpath(os.path.dirname(os.path.abspath(log_file))) == os.path.realpath(args.directory)
     try:

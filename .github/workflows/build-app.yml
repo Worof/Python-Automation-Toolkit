@@ -1,0 +1,59 @@
+name: Build Windows app
+
+# Every push builds a test copy (see the run's Artifacts).
+# Pushing a version tag such as v1.2.0 also publishes it on the Releases page.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install . pyinstaller
+      - name: Build
+        run: pyinstaller --onefile --windowed --name AutoToolkit packaging/app_launcher.py
+      - name: Organize and undo a folder with the finished app
+        shell: pwsh
+        run: |
+          $app = Start-Process dist/AutoToolkit.exe -ArgumentList '--self-test' -PassThru
+          if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'The app did not finish its self-test.' }
+          if ($app.ExitCode -ne 0) { throw "The self-test failed with exit code $($app.ExitCode)." }
+      - name: Take pictures of the app
+        run: |
+          pip install Pillow
+          python packaging/screenshot.py screenshots
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AutoToolkit-windows
+          path: dist/AutoToolkit.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: AutoToolkit-windows
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" AutoToolkit.exe --generate-notes ||
+          gh release upload "$GITHUB_REF_NAME" AutoToolkit.exe --clobber

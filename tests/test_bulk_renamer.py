@@ -1,3 +1,4 @@
+import json
 import os
 
 import pytest
@@ -102,7 +103,9 @@ def test_rename_leaves_its_log_alone(tmp_path, monkeypatch):
     main(["rename", ".", "--prefix", "x_", "--log-file", "log.json"])
     main(["rename", ".", "--prefix", "y_", "--log-file", "log.json"])
     main(["rename", "--undo", "--log-file", "log.json"])
-    assert files(tmp_path) == {"x_a.txt": "1"}
+    assert (tmp_path / "x_a.txt").exists()
+    main(["rename", "--undo", "--log-file", "log.json"])
+    assert files(tmp_path) == {"a.txt": "1"}
 
 
 def test_rename_invalid_name_does_not_lose_undo(tmp_path):
@@ -118,7 +121,8 @@ def test_rename_undo_never_overwrites(tmp_path):
     (tmp_path / "a.txt").write_text("original")
     main(["rename", str(tmp_path), "--prefix", "x"])
     (tmp_path / "a.txt").write_text("newer")
-    main(["rename", str(tmp_path), "--undo"])
+    with pytest.raises(SystemExit, match="could not be renamed back"):
+        main(["rename", str(tmp_path), "--undo"])
     assert files(tmp_path) == {"xa.txt": "original", "a.txt": "newer"}
 
 
@@ -132,3 +136,11 @@ def test_rename_bad_regex_is_a_clean_error(tmp_path):
     (tmp_path / "a.txt").write_text("1")
     with pytest.raises(SystemExit, match="Invalid --pattern"):
         main(["rename", str(tmp_path), "--pattern", "("])
+
+
+def test_rename_undo_reads_logs_from_1_0_0(tmp_path):
+    (tmp_path / "new.txt").write_text("1")
+    log = tmp_path / "rename_log.json"
+    log.write_text(json.dumps({"directory": str(tmp_path), "renames": [["old.txt", "new.txt"]]}))
+    main(["rename", str(tmp_path), "--undo", "--log-file", str(log)])
+    assert files(tmp_path) == {"old.txt": "1"}

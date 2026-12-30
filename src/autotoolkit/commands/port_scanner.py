@@ -11,6 +11,8 @@ import time
 from queue import Empty, Queue
 from typing import List, Optional
 
+from .._common import atomic_path
+
 print_lock = threading.Lock()
 
 
@@ -82,15 +84,14 @@ def port_scanner(
 
 
 def save_results(host: str, open_ports: List[int], output_file: str, file_format: str) -> None:
-    if file_format == "json":
-        with open(output_file, "w") as f:
-            json.dump({"host": host, "open_ports": open_ports}, f, indent=2)
-    elif file_format == "csv":
-        with open(output_file, mode="w", newline="") as f:
-            writer = csv.writer(f)
-            writer.writerow(["Host", "Open Port"])
-            for port in open_ports:
-                writer.writerow([host, port])
+    with atomic_path(output_file) as temporary:
+        with open(temporary, "w", newline="", encoding="utf-8") as f:
+            if file_format == "csv":
+                writer = csv.writer(f)
+                writer.writerow(["Host", "Open Port"])
+                writer.writerows([host, port] for port in open_ports)
+            else:
+                json.dump({"host": host, "open_ports": open_ports}, f, indent=2)
 
 
 def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:

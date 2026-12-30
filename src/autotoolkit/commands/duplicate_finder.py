@@ -12,12 +12,13 @@ data or break projects that rely on empty files such as __init__.py.
 from __future__ import annotations
 
 import argparse
+import filecmp
 import hashlib
 import os
 from collections import defaultdict
 from typing import Dict, List, Optional
 
-from .._common import require_directory, warn
+from .._common import REPOSITORY_FOLDERS, require_directory, require_safe_directory, warn, warn_unreadable
 
 
 def hash_file(path: str, chunk_size: int = 65536, algo: str = "sha256") -> str:
@@ -34,11 +35,12 @@ def find_duplicates(root_dir: str, recursive: bool = True) -> Dict[str, List[str
     seen_inodes = set()
 
     if recursive:
-        walker = os.walk(root_dir)
+        walker = os.walk(root_dir, onerror=warn_unreadable)
     else:
         walker = [(root_dir, [], os.listdir(root_dir))]
 
-    for dirpath, _dirnames, filenames in walker:
+    for dirpath, dirnames, filenames in walker:
+        dirnames[:] = [d for d in dirnames if d not in REPOSITORY_FOLDERS]
         for filename in sorted(filenames):
             path = os.path.join(dirpath, filename)
             if os.path.islink(path) or not os.path.isfile(path):
@@ -87,6 +89,11 @@ def remove_duplicates(duplicates: Dict[str, List[str]], dry_run: bool = True, ke
                 print(f"[DRY RUN] Would remove: {path}")
             else:
                 try:
+                    # The scan may be minutes old: make sure the copy we keep is
+                    # still there and still identical before deleting this one.
+                    if not filecmp.cmp(path, ordered[survivor_index], shallow=False):
+                        warn(f"Keeping '{path}': it changed since the scan.")
+                        continue
                     os.remove(path)
                 except OSError as e:
                     warn(f"Failed to remove '{path}': {e}")
@@ -108,7 +115,10 @@ def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
 
 def main(argv: Optional[List[str]] = None, prog: Optional[str] = None) -> None:
     args = build_parser(prog).parse_args(argv)
-    require_directory(args.directory)
+    if args.delete:
+        require_safe_directory(args.directory, allow_home=True)
+    else:
+        require_directory(args.directory)
     duplicates = find_duplicates(args.directory, recursive=not args.no_recursive)
 
     if not duplicates:

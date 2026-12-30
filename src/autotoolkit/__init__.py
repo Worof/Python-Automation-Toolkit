@@ -11,4 +11,4 @@ Modules in autotoolkit.commands:
     api_client       - small REST request/response CLI
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

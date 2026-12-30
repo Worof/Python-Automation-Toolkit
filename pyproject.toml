@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auto-toolkit-cli"
-version = "1.1.0"
+version = "1.2.0"
 description = "A small CLI toolkit of everyday automation utilities: file organizing, duplicate finding, bulk renaming, disk usage reports, port scanning, image resizing, PDF-to-audio, and ad-hoc API requests."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -22,6 +22,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Utilities",
 ]
 dependencies = [
@@ -41,6 +42,9 @@ Issues = "https://github.com/Worof/Python-Automation-Toolkit/issues"
 
 [project.scripts]
 autotoolkit = "autotoolkit.cli:main"
+
+[project.gui-scripts]
+autotoolkit-app = "autotoolkit.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
