@@ -15,7 +15,8 @@
 - `pdf2audio` no longer needs pydub to make `.wav` files
 
 ### Fixed
-- `pdf2audio` can run on a background thread on Windows
+- `pdf2audio` could save a silent file on Windows and still report success
+- Arabic PDFs use an Arabic voice on Windows, or explain how to add one
 
 ## 1.2.0 — 2026-12-31
 

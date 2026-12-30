@@ -92,6 +92,7 @@ inside them.
 | "Stays: already in Images" | That folder has a file with the same name. Rename one of them and choose the folder again |
 | "Could not be moved" | Close the program using the file, then try again |
 | "No text found" for a PDF | The PDF is probably a scan, which is a picture of text. It needs OCR first |
+| "Windows has no Arabic voice" | Add one in **Settings > Time & language > Speech**, then restart the app |
 | The audio is a large `.wav` file | Install [ffmpeg](https://ffmpeg.org/), and the app will make `.mp3` files instead |
 | "Could not be put back" | A newer file has the old name. Rename or move it, then click **Undo** again |
 | "This folder is protected" | It's a system folder, a whole drive, or your home folder. Choose a folder inside it |
