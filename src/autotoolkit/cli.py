@@ -17,7 +17,8 @@ import argparse
 import sys
 from typing import List, Optional
 
-from . import (
+from . import __version__
+from .commands import (
     api_client,
     bulk_renamer,
     disk_usage,
@@ -27,7 +28,6 @@ from . import (
     pdf_to_audio,
     port_scanner,
 )
-from . import __version__
 
 SUBCOMMANDS = {
     "organize": (file_organizer, "Sort files into folders by type"),

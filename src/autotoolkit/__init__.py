@@ -1,6 +1,6 @@
 """auto-toolkit-cli: a small collection of everyday automation utilities.
 
-Modules:
+Modules in autotoolkit.commands:
     file_organizer   - sort files into folders by type
     duplicate_finder - find (and optionally remove) duplicate files
     bulk_renamer     - pattern-based batch renaming
@@ -11,4 +11,4 @@ Modules:
     api_client       - small REST request/response CLI
 """
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"

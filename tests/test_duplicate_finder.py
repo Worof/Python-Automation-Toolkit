@@ -1,4 +1,9 @@
-from autotoolkit.duplicate_finder import find_duplicates, remove_duplicates
+import os
+
+from autotoolkit.cli import main
+from autotoolkit.commands.duplicate_finder import find_duplicates, remove_duplicates
+
+from .helpers import files, symlink
 
 
 def test_find_duplicates_groups_identical_content(tmp_path):
@@ -49,3 +54,19 @@ def os_basenames(paths):
     import os
 
     return [os.path.basename(p) for p in paths]
+
+
+def test_duplicates_never_deletes_a_symlinks_target(tmp_path):
+    (tmp_path / "z.txt").write_text("data")
+    symlink(tmp_path / "a.txt", "z.txt")
+    main(["duplicates", str(tmp_path), "--delete"])
+    assert (tmp_path / "z.txt").read_text() == "data"
+
+
+def test_duplicates_ignores_empty_files_and_hard_links(tmp_path):
+    (tmp_path / "e1").touch()
+    (tmp_path / "e2").touch()
+    (tmp_path / "h1").write_text("data")
+    os.link(tmp_path / "h1", tmp_path / "h2")
+    main(["duplicates", str(tmp_path), "--delete"])
+    assert len(files(tmp_path)) == 4

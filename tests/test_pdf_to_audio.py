@@ -1,0 +1,24 @@
+
+import pytest
+
+from autotoolkit.cli import main
+from autotoolkit.commands import pdf_to_audio
+
+
+@pytest.mark.parametrize(
+    "output, requested, expected", [("b.wav", None, "wav"), ("b", None, "mp3"), ("b.wav", "MP3", "mp3")]
+)
+def test_pdf2audio_format_follows_extension(output, requested, expected):
+    assert pdf_to_audio.pick_format(output, requested) == expected
+
+
+def test_pdf2audio_explains_pdf_without_text(tmp_path, monkeypatch):
+    (tmp_path / "scan.pdf").write_text("x")
+    monkeypatch.setattr(pdf_to_audio, "extract_pdf_text", lambda _path: "\n")
+    with pytest.raises(SystemExit, match="scanned"):
+        main(["pdf2audio", str(tmp_path / "scan.pdf"), "--output", str(tmp_path / "o.wav")])
+
+
+def test_audio_dependencies_import():
+    pytest.importorskip("pyttsx3")
+    import pydub  # noqa: F401  (needs audioop-lts on Python 3.13+)

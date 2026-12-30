@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 — 2026-12-31
+## 1.1.0 — 2026-12-31
 
 ### Fixed: could lose files
 - `organize` overwrote files of the same name in the destination folder
@@ -30,9 +30,13 @@
 
 ### Added
 - CI workflow (1.0.0 mentioned one, but it was never committed)
+- Contributing guide, issue templates and pull request template
 - `api --timeout`, `python -m autotoolkit`, `.tiff` support
 
 ### Changed
+- Command modules moved to `autotoolkit.commands`, so library imports are now
+  `from autotoolkit.commands.file_organizer import organize`. The CLI is the same
+- Tests are grouped by command
 - Undo logs from 1.0.0 (`file_organizer.log`) can't be read by this version.
   `rename_log.json` still works through `--log-file`
 

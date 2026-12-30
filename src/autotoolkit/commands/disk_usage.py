@@ -6,7 +6,7 @@ import argparse
 import os
 from typing import List, Optional, Tuple
 
-from ._common import require_directory
+from .._common import require_directory
 
 
 def human_readable(num_bytes: float) -> str:

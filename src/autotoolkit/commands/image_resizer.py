@@ -7,7 +7,7 @@ import os
 import shutil
 from typing import List, Optional
 
-from ._common import require_directory, warn
+from .._common import require_directory, warn
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".bmp", ".webp")
 
