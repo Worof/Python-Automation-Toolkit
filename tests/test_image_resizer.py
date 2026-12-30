@@ -54,3 +54,16 @@ def test_resize_survives_thin_and_broken_images(images):
 def test_resize_refuses_to_overwrite_originals(images):
     with pytest.raises(SystemExit, match="must differ"):
         resize((images[0], images[0]))
+
+
+def test_resize_keeps_existing_output_unless_told(images):
+    from PIL import Image
+
+    Image.new("RGB", (300, 300)).save(images[0] / "a.png")
+    images[1].mkdir()
+    (images[1] / "a.png").write_text("mine")
+    resize(images)
+    assert (images[1] / "a.png").read_text() == "mine"
+    main(["resize-images", "--source", str(images[0]), "--output", str(images[1]), "--size", "100", "--overwrite"])
+    with Image.open(images[1] / "a.png") as im:
+        assert im.size == (100, 100)

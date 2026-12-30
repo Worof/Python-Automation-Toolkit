@@ -8,6 +8,8 @@ import shutil
 import tempfile
 from typing import Optional
 
+from .._common import atomic_path
+
 # Formats whose ffmpeg name differs from the usual file extension.
 FFMPEG_FORMATS = {"m4a": "ipod", "aac": "adts", "wma": "asf"}
 
@@ -47,7 +49,8 @@ def text_to_audio(text: str, output_file: str, audio_format: str = "mp3", bitrat
         if os.path.getsize(temp_wav) == 0:
             raise RuntimeError("the text-to-speech engine produced no audio")
         audio = AudioSegment.from_wav(temp_wav)
-        audio.export(output_file, format=FFMPEG_FORMATS.get(audio_format, audio_format), bitrate=bitrate)
+        with atomic_path(output_file) as temporary:
+            audio.export(temporary, format=FFMPEG_FORMATS.get(audio_format, audio_format), bitrate=bitrate)
     finally:
         if os.path.exists(temp_wav):
             os.remove(temp_wav)
@@ -66,6 +69,7 @@ def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
     parser.add_argument("--output", help="Output audio filename, e.g. book.mp3")
     parser.add_argument("--format", help="Audio format (default: from --output's extension, else mp3)")
     parser.add_argument("--bitrate", default="192k", help="Audio bitrate (default: 192k)")
+    parser.add_argument("--overwrite", action="store_true", help="Replace the output file if it exists")
     return parser
 
 
@@ -77,6 +81,10 @@ def main(argv: Optional[list] = None, prog: Optional[str] = None) -> None:
         raise SystemExit(f"The file {pdf_path} was not found.")
 
     output_file = args.output or input("Enter the output audio filename (e.g. book.mp3): ")
+    if os.path.exists(output_file) and not args.overwrite:
+        raise SystemExit(f"{output_file} already exists. Use --overwrite to replace it.")
+    if not os.path.isdir(os.path.dirname(os.path.abspath(output_file))):
+        raise SystemExit(f"The folder for {output_file} doesn't exist.")
     audio_format = pick_format(output_file, args.format)
 
     # Check before the slow part: every format but wav is encoded by ffmpeg.

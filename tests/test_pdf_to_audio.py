@@ -22,3 +22,10 @@ def test_pdf2audio_explains_pdf_without_text(tmp_path, monkeypatch):
 def test_audio_dependencies_import():
     pytest.importorskip("pyttsx3")
     import pydub  # noqa: F401  (needs audioop-lts on Python 3.13+)
+
+
+def test_pdf2audio_never_overwrites_by_default(tmp_path):
+    (tmp_path / "a.pdf").write_text("x")
+    (tmp_path / "a.wav").write_text("mine")
+    with pytest.raises(SystemExit, match="already exists"):
+        main(["pdf2audio", str(tmp_path / "a.pdf"), "--output", str(tmp_path / "a.wav")])

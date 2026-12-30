@@ -70,3 +70,19 @@ def test_duplicates_ignores_empty_files_and_hard_links(tmp_path):
     os.link(tmp_path / "h1", tmp_path / "h2")
     main(["duplicates", str(tmp_path), "--delete"])
     assert len(files(tmp_path)) == 4
+
+
+def test_duplicates_rechecks_before_deleting(tmp_path):
+    for name in "ab":
+        (tmp_path / name).write_text("same")
+    found = find_duplicates(str(tmp_path))
+    (tmp_path / "b").write_text("edited after the scan")
+    assert remove_duplicates(found, dry_run=False) == []
+    assert len(files(tmp_path)) == 2
+
+
+def test_duplicates_leaves_git_folders_alone(tmp_path):
+    (tmp_path / ".git").mkdir()
+    for path in (tmp_path / ".git" / "a", tmp_path / ".git" / "b"):
+        path.write_text("same")
+    assert find_duplicates(str(tmp_path)) == {}

@@ -1,6 +1,7 @@
 """Single entry point exposing every auto-toolkit utility as a subcommand.
 
 Usage:
+    autotoolkit app
     autotoolkit organize ~/Downloads --dry-run
     autotoolkit portscan localhost 1 1024 --verbose
     autotoolkit duplicates ~/Pictures --delete --dry-run
@@ -17,7 +18,7 @@ import argparse
 import sys
 from typing import List, Optional
 
-from . import __version__
+from . import __version__, app
 from .commands import (
     api_client,
     bulk_renamer,
@@ -30,6 +31,7 @@ from .commands import (
 )
 
 SUBCOMMANDS = {
+    "app": (app, "Open the desktop app"),
     "organize": (file_organizer, "Sort files into folders by type"),
     "portscan": (port_scanner, "Multi-threaded TCP port scanner"),
     "duplicates": (duplicate_finder, "Find/remove duplicate files by hash"),
@@ -74,6 +76,8 @@ def main(argv: Optional[List[str]] = None) -> None:
         module.main(rest, prog=f"autotoolkit {command}")
     except (KeyboardInterrupt, EOFError):
         raise SystemExit("\nCancelled.")
+    except OSError as e:  # disk full, no permission, folder removed meanwhile...
+        raise SystemExit(f"Error: {e}")
 
 
 if __name__ == "__main__":

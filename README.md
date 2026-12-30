@@ -8,6 +8,18 @@ files, finding duplicates, bulk renaming, checking disk usage, scanning
 ports, resizing images, converting PDFs to audio, and firing off ad-hoc
 API requests — all from one command.
 
+## Desktop app
+
+Tidy your Desktop or Downloads without typing commands: pick a folder, check
+the preview, click **Organize**. **Undo** puts everything back. It works
+offline, in English and Arabic.
+
+- **Windows:** download `AutoToolkit.exe` from the
+  [Releases page](https://github.com/Worof/Python-Automation-Toolkit/releases).
+  No Python needed. Windows may warn that the app is unrecognized, because it
+  isn't signed yet.
+- **Any system with Python:** install as below, then run `autotoolkit app`.
+
 ## Install
 
 Needs Python 3.9 or newer.
@@ -33,7 +45,8 @@ Linux a speech engine (`espeak-ng`).
 
 | Command | What it does |
 |---|---|
-| `organize` | Sort files into type-based folders (Images, Documents, etc.), with dry-run, undo, and interactive conflict handling |
+| `app` | Open the desktop app |
+| `organize` | Sort files into folders by type, name or age, with dry-run, undo history, and interactive conflict handling |
 | `duplicates` | Find duplicate files by content hash, optionally delete all but one copy |
 | `rename` | Batch-rename files with a regex pattern, prefix/suffix, or sequence numbering — with undo |
 | `disk-usage` | Report the largest folders and files under a directory |
@@ -51,6 +64,8 @@ Run `autotoolkit --help` or `autotoolkit <command> --help` for full options.
 autotoolkit organize ~/Downloads --dry-run
 autotoolkit organize ~/Downloads
 autotoolkit organize ~/Downloads --undo   # revert the last run
+autotoolkit organize ~/Downloads --history   # list runs you can undo
+autotoolkit organize ~/Downloads --older-than 30   # leave recent files alone
 
 # Find duplicate photos, then delete the extras (keeping one copy each)
 autotoolkit duplicates ~/Pictures
@@ -77,6 +92,25 @@ autotoolkit pdf2audio book.pdf --output book.mp3
 autotoolkit api https://api.example.com/data --method get
 ```
 
+## Your own rules
+
+Pass a JSON file with `organize --config rules.json`. Each folder gets a list of
+extensions, or conditions that must all be true. The first match wins:
+
+```json
+{
+  "Archive/Screenshots": {
+    "extensions": [".png"],
+    "name_contains": ["screenshot"],
+    "older_than_days": 7
+  },
+  "Finance": { "name_contains": ["invoice", "receipt"] },
+  "Images": [".png", ".jpg"]
+}
+```
+
+Age is counted from when a file was last modified.
+
 ## Using it as a library
 
 Every command is also a plain importable module, so you can call the
@@ -95,12 +129,17 @@ organize("/path/to/folder", DEFAULT_EXTENSION_MAP, dry_run=True)
 
 ```
 ├── src/autotoolkit/
+│   ├── app.py              # desktop app
+│   ├── app_texts.py        # its English and Arabic texts
 │   ├── cli.py              # the autotoolkit command; routes to a subcommand
 │   ├── default_config.py   # default file types for organize
+│   ├── rules.py            # which folder a file belongs in
+│   ├── history.py          # undo history
 │   ├── _common.py          # shared helpers
 │   └── commands/           # one module per subcommand
 ├── tests/                  # one test file per subcommand
-├── .github/                # CI workflow, issue and PR templates
+├── packaging/              # builds the Windows app
+├── .github/                # workflows, issue and PR templates
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── pyproject.toml
@@ -123,8 +162,10 @@ pytest --cov=autotoolkit
   `.env`, etc.) unless you confirm each one with `--interactive`.
 - `duplicates` ignores symlinks, hard links and empty files. `--delete` is
   permanent, so try it with `--dry-run` first.
-- Undo covers the last run only. It is recorded in a hidden
+- Undo covers the last 50 runs, newest first. They are recorded in a hidden
   `.autotoolkit_*.json` file inside the folder.
+- `organize` and `rename` refuse to run on system folders, a whole drive, or
+  your home folder itself.
 - `api`'s `--data` argument is parsed as JSON, never evaluated as code.
 - `portscan` is intended for hosts and networks you own or have permission
   to test.

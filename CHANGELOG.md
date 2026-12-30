@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.2.0 — 2026-12-31
+
+### Added
+- Desktop app, in English and Arabic: preview, organize, undo. Open it with
+  `autotoolkit app`, or use the Windows `.exe`, which needs no Python
+- Undo history: `organize` and `rename` remember the last 50 runs. See them with
+  `--history` and go back several with `--undo --steps N`
+- `organize --older-than DAYS`, and config rules by name and age
+- Workflow that builds and tests the Windows app
+
+### More robust
+- `organize` records a run before the first file moves, so even a power cut
+  can be undone. Undo also removes the empty folders the run created
+- Output files are written in full or not at all
+- `organize` and `rename` refuse drive roots, system folders and the home
+  folder, and leave system files and unfinished downloads alone
+- `duplicates --delete` compares each file with the kept copy again right before
+  deleting, and never looks inside `.git`
+- `resize-images` and `pdf2audio` keep existing output unless given `--overwrite`
+- Config rules can't point outside the folder, and mistakes in them are reported
+- Unreadable folders are reported instead of silently skipped
+
+### Fixed
+- CI: Python 3.9 isn't available on GitHub's newest Linux image
+
+### Changed
+- `--undo` exits with an error if some files couldn't be put back
+
 ## 1.1.0 — 2026-12-31
 
 ### Fixed: could lose files

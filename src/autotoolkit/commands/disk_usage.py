@@ -6,7 +6,7 @@ import argparse
 import os
 from typing import List, Optional, Tuple
 
-from .._common import require_directory
+from .._common import require_directory, warn_unreadable
 
 
 def human_readable(num_bytes: float) -> str:
@@ -25,7 +25,7 @@ def scan_directory(root_dir: str) -> Tuple[int, List[Tuple[str, int]], dict]:
     """
     file_sizes: List[Tuple[str, int]] = []
 
-    for dirpath, _dirnames, filenames in os.walk(root_dir):
+    for dirpath, _dirnames, filenames in os.walk(root_dir, onerror=warn_unreadable):
         for filename in filenames:
             path = os.path.join(dirpath, filename)
             try:

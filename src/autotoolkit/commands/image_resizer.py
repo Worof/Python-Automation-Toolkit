@@ -7,7 +7,7 @@ import os
 import shutil
 from typing import List, Optional
 
-from .._common import require_directory, warn
+from .._common import atomic_path, require_directory, warn
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".bmp", ".webp")
 
@@ -67,7 +67,7 @@ def _resize_file(src_path: str, dst_path: str, max_dimension: int) -> None:
         resize_image(upright, max_dimension).save(dst_path, **options)
 
 
-def resize_directory(source_dir: str, output_dir: str, max_dimension: int) -> List[str]:
+def resize_directory(source_dir: str, output_dir: str, max_dimension: int, overwrite: bool = False) -> List[str]:
     """Resize every image in source_dir into output_dir. Returns filenames processed."""
     import PIL  # noqa: F401  (lazy, so the rest of the package works without Pillow)
 
@@ -82,8 +82,13 @@ def resize_directory(source_dir: str, output_dir: str, max_dimension: int) -> Li
         if not filename.lower().endswith(IMAGE_EXTENSIONS):
             continue
         src_path = os.path.join(source_dir, filename)
+        dst_path = os.path.join(output_dir, filename)
+        if os.path.lexists(dst_path) and not overwrite:
+            warn(f"Skipping '{filename}': already in the output folder (use --overwrite to replace it).")
+            continue
         try:
-            _resize_file(src_path, os.path.join(output_dir, filename), max_dimension)
+            with atomic_path(dst_path) as temporary:
+                _resize_file(src_path, temporary, max_dimension)
         except Exception as e:  # Pillow raises many types; one bad file shouldn't stop the batch
             warn(f"Skipping '{filename}': {e}")
             continue
@@ -97,6 +102,7 @@ def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
     parser.add_argument("--size", type=int, help="Max width/height in pixels (prompted if omitted)")
     parser.add_argument("--source", default=".", help="Directory of images to resize (default: cwd)")
     parser.add_argument("--output", help="Output directory (prompted if omitted)")
+    parser.add_argument("--overwrite", action="store_true", help="Replace images already in the output folder")
     return parser
 
 
@@ -110,7 +116,7 @@ def main(argv: Optional[List[str]] = None, prog: Optional[str] = None) -> None:
     output_dir = args.output or input("Enter the output folder path: ")
 
     try:
-        processed = resize_directory(args.source, output_dir, size)
+        processed = resize_directory(args.source, output_dir, size, args.overwrite)
     except ImportError:
         raise SystemExit('resize-images needs Pillow. Install it with: pip install Pillow')
     except (OSError, ValueError) as e:
