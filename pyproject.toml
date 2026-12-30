@@ -1,27 +1,27 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "auto-toolkit-cli"
-version = "1.0.0"
+version = "1.0.1"
 description = "A small CLI toolkit of everyday automation utilities: file organizing, duplicate finding, bulk renaming, disk usage reports, port scanning, image resizing, PDF-to-audio, and ad-hoc API requests."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "Worof Ahmed" }]
 keywords = ["automation", "cli", "file-management", "productivity", "scripts"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Utilities",
 ]
 dependencies = [
@@ -30,8 +30,8 @@ dependencies = [
 
 [project.optional-dependencies]
 images = ["Pillow>=9.0"]
-audio = ["pyttsx3>=2.90", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65"]
-all = ["Pillow>=9.0", "pyttsx3>=2.90", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65"]
+audio = ["pyttsx3>=2.90", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65", "audioop-lts>=0.2; python_version >= '3.13'"]
+all = ["Pillow>=9.0", "pyttsx3>=2.90", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65", "audioop-lts>=0.2; python_version >= '3.13'"]
 dev = ["pytest>=7.0", "pytest-cov>=4.0"]
 
 [project.urls]

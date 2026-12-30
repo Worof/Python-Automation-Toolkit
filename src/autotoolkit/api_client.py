@@ -9,10 +9,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import mimetypes
+import os
 from datetime import datetime
 from typing import Optional
 
 import requests
+
+DEFAULT_TIMEOUT = 30.0
 
 METHODS = {
     "get": requests.get,
@@ -43,34 +47,53 @@ def parse_data(data_arg: Optional[str]) -> Optional[dict]:
         raise ValueError(f"--data must be valid JSON: {e}") from e
 
 
-def send_request(url: str, method: str = "get", data: Optional[dict] = None, headers: Optional[dict] = None):
-    return METHODS[method](url, json=data, headers=headers)
+def send_request(url: str, method: str = "get", data: Optional[dict] = None, headers: Optional[dict] = None, timeout: float = DEFAULT_TIMEOUT):
+    return METHODS[method](url, json=data, headers=headers, timeout=timeout)
 
 
-def save_response(response, filename_prefix: Optional[str] = None) -> str:
-    prefix = filename_prefix or f"response_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-    if "application/json" in response.headers.get("Content-Type", ""):
-        filename = prefix + ".json"
-        with open(filename, "w") as f:
-            json.dump(response.json(), f, indent=2)
-    else:
-        filename = prefix + ".txt"
-        with open(filename, "w", encoding="utf-8") as f:
-            f.write(response.text)
+def _unused_filename(prefix: str, extension: str) -> str:
+    filename, n = prefix + extension, 1
+    while os.path.exists(filename):
+        filename, n = f"{prefix}_{n}{extension}", n + 1
     return filename
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Send an HTTP request and save the response.")
+def save_response(response, filename_prefix: Optional[str] = None) -> str:
+    """Save the body: JSON pretty-printed, anything else byte for byte."""
+    prefix = filename_prefix or f"response_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+    content_type = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
+
+    if content_type == "application/json" or content_type.endswith("+json"):
+        try:
+            body = response.json()
+        except ValueError:
+            pass  # labelled JSON but empty or malformed: save it as received
+        else:
+            filename = _unused_filename(prefix, ".json")
+            with open(filename, "w", encoding="utf-8") as f:
+                json.dump(body, f, indent=2, ensure_ascii=False)
+            return filename
+
+    is_text = not content_type or content_type.startswith("text/") or "json" in content_type
+    extension = ".txt" if is_text else mimetypes.guess_extension(content_type) or ".bin"
+    filename = _unused_filename(prefix, extension)
+    with open(filename, "wb") as f:
+        f.write(response.content)
+    return filename
+
+
+def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog=prog, description="Send an HTTP request and save the response.")
     parser.add_argument("url", nargs="?", help="API endpoint URL")
     parser.add_argument("--method", default="get", choices=list(METHODS.keys()), help="HTTP method")
     parser.add_argument("--data", help="JSON request body, e.g. '{\"key\": \"value\"}'")
+    parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="Seconds to wait for the server (default: 30)")
     parser.add_argument("--header", action="append", help="HTTP header 'Key: Value' (repeatable)")
     return parser
 
 
-def main(argv=None) -> None:
-    args = build_parser().parse_args(argv)
+def main(argv=None, prog: Optional[str] = None) -> None:
+    args = build_parser(prog).parse_args(argv)
 
     if not args.url:
         args.url = input("Enter the API endpoint URL: ")
@@ -80,10 +103,17 @@ def main(argv=None) -> None:
         header_input = input("Enter headers as 'Key:Value' pairs separated by commas, or press enter to skip: ")
         args.header = header_input.split(",") if header_input else None
 
-    headers = parse_headers(args.header)
-    data = parse_data(args.data)
+    if args.method not in METHODS:
+        raise SystemExit(f"Unknown HTTP method '{args.method}'. Use one of: {', '.join(METHODS)}.")
+    if args.timeout <= 0:
+        raise SystemExit("--timeout must be above 0.")
 
-    response = send_request(args.url, method=args.method, data=data, headers=headers)
+    try:
+        headers = parse_headers(args.header)
+        data = parse_data(args.data)
+        response = send_request(args.url, method=args.method, data=data, headers=headers, timeout=args.timeout)
+    except (ValueError, requests.RequestException) as e:
+        raise SystemExit(f"Request failed: {e}")
     print(f"Status Code: {response.status_code}")
 
     filename = save_response(response)

@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.0.1 — 2026-12-31
+
+### Fixed: could lose files
+- `organize` overwrote files of the same name in the destination folder
+- `organize --undo` and `rename --undo` overwrote newer files
+- `duplicates --delete` could delete a real file and keep only a symlink to it,
+  and deleted empty files such as `__init__.py`
+- `resize-images` could overwrite the originals when output and source matched
+
+### Fixed
+- `organize --undo` reverted every run ever logged, not just the last, and
+  failed on names containing an apostrophe
+- `--undo` ignored the directory argument; undo logs now live in the folder
+- `organize` moved sensitive files without asking, fell back to the default
+  rules when `--config` was unusable, and crashed if a file had a folder's name
+- `rename` skipped files whose new name was about to be freed, renamed its own
+  undo log, blocked case-only renames on Windows, and lost the undo log if it
+  failed partway
+- `portscan` could hang forever, reported "no open ports" for unknown hosts,
+  and ignored `--output` without `--format`; IPv6 addresses now work
+- `resize-images` turned phone photos sideways, flattened animations, crashed
+  on very thin images, and stopped at the first unreadable file
+- `pdf2audio` failed on Python 3.13+, ignored the output file's extension, and
+  didn't explain scanned PDFs or missing ffmpeg
+- `api` had no timeout, corrupted binary responses, and crashed on invalid JSON
+- `disk-usage` counted symlink targets and reported 0 B for missing folders
+- Common mistakes print a short message instead of a traceback
+
+### Added
+- CI workflow (1.0.0 mentioned one, but it was never committed)
+- `api --timeout`, `python -m autotoolkit`, `.tiff` support
+
+### Changed
+- Undo logs from 1.0.0 (`file_organizer.log`) can't be read by this version.
+  `rename_log.json` still works through `--log-file`
+
 ## 1.0.0 — 2026-08-08
 
 Full rewrite and repackaging of the original toolkit.
