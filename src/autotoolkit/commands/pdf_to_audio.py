@@ -35,8 +35,8 @@ def extract_pdf_text(pdf_path: str) -> str:
 
 def text_to_audio(text: str, output_file: str, audio_format: str = "mp3", bitrate: str = "192k") -> None:
     import pyttsx3
-    from pydub import AudioSegment
 
+    _prepare_windows_speech()
     engine = pyttsx3.init()
     engine.setProperty("rate", 150)
 
@@ -48,12 +48,37 @@ def text_to_audio(text: str, output_file: str, audio_format: str = "mp3", bitrat
         engine.runAndWait()
         if os.path.getsize(temp_wav) == 0:
             raise RuntimeError("the text-to-speech engine produced no audio")
-        audio = AudioSegment.from_wav(temp_wav)
+        with open(temp_wav, "rb") as f:
+            is_wav = f.read(4) == b"RIFF"
+        if audio_format == "wav" and is_wav:  # already what was asked for; no ffmpeg needed
+            with atomic_path(output_file) as temporary:
+                shutil.copyfile(temp_wav, temporary)
+            return
+
+        from pydub import AudioSegment
+
+        audio = AudioSegment.from_file(temp_wav)
         with atomic_path(output_file) as temporary:
             audio.export(temporary, format=FFMPEG_FORMATS.get(audio_format, audio_format), bitrate=bitrate)
     finally:
         if os.path.exists(temp_wav):
             os.remove(temp_wav)
+
+
+def _prepare_windows_speech() -> None:
+    """Windows speech must be set up once on every thread that uses it."""
+    if os.name == "nt":
+        import comtypes
+
+        comtypes.CoInitialize()
+
+
+def convert(pdf_path: str, output_file: str, audio_format: str, bitrate: str = "192k") -> None:
+    """Read a PDF aloud into output_file. Raises ValueError if it has no text."""
+    text = extract_pdf_text(pdf_path)
+    if not text.strip():
+        raise ValueError(f"No text found in {pdf_path}. It may be a scanned PDF, which needs OCR first.")
+    text_to_audio(text, output_file, audio_format=audio_format, bitrate=bitrate)
 
 
 def list_voices():
@@ -92,10 +117,7 @@ def main(argv: Optional[list] = None, prog: Optional[str] = None) -> None:
         raise SystemExit(f"ffmpeg is needed to write {audio_format} files. Install it, or use a .wav output file.")
 
     try:
-        text = extract_pdf_text(pdf_path)
-        if not text.strip():
-            raise SystemExit(f"No text found in {pdf_path}. It may be a scanned PDF, which needs OCR first.")
-        text_to_audio(text, output_file, audio_format=audio_format, bitrate=args.bitrate)
+        convert(pdf_path, output_file, audio_format, args.bitrate)
     except ModuleNotFoundError as e:
         raise SystemExit(
             f"pdf2audio is missing '{e.name}'. Install what it needs with: "

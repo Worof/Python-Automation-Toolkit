@@ -5,9 +5,10 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, List
 
 # Undo history lives inside the folder it describes, so --undo works from anywhere.
 ORGANIZE_LOG = ".autotoolkit_organize.json"
@@ -22,8 +23,25 @@ UNFINISHED_EXTENSIONS = (".crdownload", ".part", ".partial", ".download", ".tmp"
 REPOSITORY_FOLDERS = frozenset({".git", ".hg", ".svn"})
 
 
+_collector = threading.local()
+
+
 def warn(message: str) -> None:
-    print(message, file=sys.stderr)
+    messages = getattr(_collector, "messages", None)
+    if messages is None:
+        print(message, file=sys.stderr)
+    else:
+        messages.append(message)
+
+
+@contextmanager
+def collect_warnings() -> Iterator[List[str]]:
+    """Gather this thread's warnings in a list, for the app to show in its window."""
+    _collector.messages = messages = []
+    try:
+        yield messages
+    finally:
+        _collector.messages = None
 
 
 def warn_unreadable(error: OSError) -> None:

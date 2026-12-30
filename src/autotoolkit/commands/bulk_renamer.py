@@ -54,7 +54,7 @@ def _is_valid_name(name: str) -> bool:
     return name not in ("", ".", "..") and not any(c in forbidden for c in name)
 
 
-def _resolve_conflicts(directory: str, plan: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
+def resolve_conflicts(directory: str, plan: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
     """Drop renames that would clobber a file or produce an unusable name."""
     accepted = []
     targets = set()
@@ -100,7 +100,7 @@ def apply_renames(
     directory: str, plan: List[Tuple[str, str]], dry_run: bool = False, log_file: Optional[str] = None
 ) -> List[Tuple[str, str]]:
     """Execute a rename plan. Returns the list of renames actually performed."""
-    accepted = _resolve_conflicts(directory, plan)
+    accepted = resolve_conflicts(directory, plan)
     runs = history.load_runs(log_file) if log_file else []  # fails now if damaged, not after renaming
     if dry_run:
         for old_name, new_name in accepted:

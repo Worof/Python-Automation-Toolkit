@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.3.0 — 2026-12-31
+
+### Added
+- The desktop app now has every tool: organize, rename, duplicates, disk space,
+  resize images, PDF to audio, port check and web request
+- Windows installer with a desktop shortcut, Start menu entry and uninstaller. A
+  newer setup updates the app in place. The single-file app is still available
+
+### Changed
+- New app design with a side menu, icons, and light and dark mode
+- In the app, duplicates go to the Recycle Bin instead of being deleted
+- The app needs extra packages when run with Python: install with `[app]` or `[all]`
+- `pdf2audio` no longer needs pydub to make `.wav` files
+
+### Fixed
+- `pdf2audio` can run on a background thread on Windows
+
 ## 1.2.0 — 2026-12-31
 
 ### Added

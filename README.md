@@ -4,13 +4,13 @@
 [![Latest release](https://img.shields.io/github/v/release/Worof/Python-Automation-Toolkit?include_prereleases)](https://github.com/Worof/Python-Automation-Toolkit/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Tidy a messy Desktop or Downloads folder in two clicks. Free, offline, and in
-English and Arabic. You see every move before it happens, and you can undo it.
+Eight everyday tools in one desktop app: tidy a folder, rename files, find
+duplicates, see what's using space, resize images and more. Free, in English and
+Arabic, and your files never leave your computer.
 
-**[⬇ Download for Windows](https://github.com/Worof/Python-Automation-Toolkit/releases/download/v1.2.0/AutoToolkit.exe)** (no Python needed)
+**[⬇ Download for Windows](https://github.com/Worof/Python-Automation-Toolkit/releases/download/v1.3.0/AutoToolkit-Setup.exe)** (no Python or administrator password needed)
 
-Prefer the command line? The same project includes [eight tools](#command-line)
-for organizing, renaming, finding duplicates and more.
+Prefer typing commands? Every tool also works from the [command line](#command-line).
 
 - [Use the app](#use-the-app)
 - [Command line](#command-line)
@@ -21,29 +21,53 @@ for organizing, renaming, finding duplicates and more.
 
 ## Use the app
 
-### Open it
+### Install it
 
-1. Download `AutoToolkit.exe` with the link above and double-click it.
+1. Download `AutoToolkit-Setup.exe` with the link above and open it.
 2. If Windows says it protected your PC, that's because the app isn't signed
    yet. Choose **More info**, then **Run anyway**.
+3. Keep **Create a desktop shortcut** ticked and finish the setup.
 
-On a Mac or Linux, [install the command-line version](#install) and run
-`autotoolkit app`.
+Open Auto Toolkit from your desktop or the Start menu. To update, download the
+newest setup and run it: it replaces the old version. To remove it, use
+**Settings > Apps**, like any other app.
+
+Don't want to install anything? Get `AutoToolkit.exe` from the
+[Releases page](https://github.com/Worof/Python-Automation-Toolkit/releases) and
+double-click it. On a Mac or Linux, [install the command-line version](#install)
+and run `autotoolkit app`.
+
+### The tools
+
+| Tool | What it does | Can I go back? |
+|---|---|---|
+| **Organize** | Sorts files into folders by type | Yes, **Undo** remembers the last 50 runs |
+| **Rename** | Changes many names at once: replace text, add text, or number files | Yes, **Undo** remembers the last 50 runs |
+| **Duplicates** | Finds identical files, also in subfolders, and removes the extras | Yes, from the Recycle Bin |
+| **Disk space** | Lists the largest folders and files | Changes nothing |
+| **Resize images** | Makes smaller copies in a new folder | Originals are not changed |
+| **PDF to audio** | Reads a PDF's text into an audio file next to it | The PDF is not changed |
+| **Port check** | Lists open ports on a computer you own or may test | Changes nothing |
+| **Web request** | Sends a request to a web address and shows the answer | No |
+
+Only **Web request**, and **Port check** when it checks another computer, use a
+network. Everything else works offline.
 
 ### Tidy a folder
 
-1. Click **Desktop**, **Downloads** or **Other folder…**.
-2. Check the list. It shows each file and the folder it will go to. Nothing has
-   moved yet. Grey rows stay where they are, with the reason.
+1. In **Organize**, click **Desktop**, **Downloads** or **Choose folder…**.
+2. Check the list. It shows where each file will go, and nothing has moved yet.
+   Grey rows stay where they are, with the reason.
 3. To leave recent files alone, tick **Only files not changed for** and set the
    number of days.
-4. Click **Organize**.
+4. Click the blue **Organize** button. Changed your mind? Click **Undo**, and
+   click it again to go back another run.
 
-Changed your mind? Click **Undo**. Click it again to go back another run, up to
-the last 50, even after closing the app.
+The other tools work the same way: choose a folder or file, set the options, and
+click the blue button. The folder you choose stays selected when you switch tools.
 
-The button in the top corner switches between English and Arabic, including the
-names of the folders it creates.
+The button at the bottom of the side menu switches between English and Arabic,
+including the names of the folders the app creates.
 
 ### Where files go
 
@@ -67,8 +91,10 @@ inside them.
 |---|---|
 | "Stays: already in Images" | That folder has a file with the same name. Rename one of them and choose the folder again |
 | "Could not be moved" | Close the program using the file, then try again |
+| "No text found" for a PDF | The PDF is probably a scan, which is a picture of text. It needs OCR first |
+| The audio is a large `.wav` file | Install [ffmpeg](https://ffmpeg.org/), and the app will make `.mp3` files instead |
 | "Could not be put back" | A newer file has the old name. Rename or move it, then click **Undo** again |
-| "This folder can't be organized" | It's a system folder, a whole drive, or your home folder. Choose a folder inside it |
+| "This folder is protected" | It's a system folder, a whole drive, or your home folder. Choose a folder inside it |
 
 ## Command line
 
@@ -80,7 +106,7 @@ You need Python 3.9 or newer.
 pip install git+https://github.com/Worof/Python-Automation-Toolkit.git
 ```
 
-To include what `resize-images` and `pdf2audio` need:
+To include the desktop app, `resize-images` and `pdf2audio`:
 
 ```bash
 pip install "auto-toolkit-cli[all] @ git+https://github.com/Worof/Python-Automation-Toolkit.git"
@@ -93,7 +119,7 @@ pip install "auto-toolkit-cli[all] @ git+https://github.com/Worof/Python-Automat
 
 | Command | What it does | Undo |
 |---|---|---|
-| `app` | Opens the desktop app | Yes |
+| `app` | Opens the desktop app | |
 | `organize` | Sorts files into folders by type, name or age | Yes |
 | `rename` | Renames many files by pattern, prefix, suffix or number | Yes |
 | `duplicates` | Finds identical files, and can delete the extras | **No** |
@@ -188,8 +214,9 @@ autotoolkit organize ~/Desktop --config rules.json --dry-run
 - **Important places are off limits.** `organize` and `rename` refuse system
   folders, whole drives and your home folder itself, and leave system files and
   unfinished downloads alone.
-- **Duplicates are compared byte by byte** again right before deletion. Empty
-  files, symlinks, hard links and `.git` folders are ignored.
+- **Duplicates are compared byte by byte** again right before removal, and the app
+  moves them to the Recycle Bin. The `duplicates --delete` command is permanent.
+  Empty files, symlinks, hard links and `.git` folders are ignored.
 - **No half-written files.** Images, audio and scan results only appear once
   complete.
 
@@ -200,14 +227,16 @@ removes the ability to undo.
 ## Architecture
 
 The app and the command line are two front doors to the same code. The logic for
-moving files exists once, so both follow the same safety rules.
+each tool exists once, so both follow the same safety rules.
 
 ```mermaid
 flowchart TD
-    user([You]) --> app["Desktop app<br/>app.py"]
+    user([You]) --> app["Desktop app<br/>app/"]
     user --> cli["Command line<br/>cli.py"]
     cli -->|autotoolkit app| app
     app --> organizer
+    app --> renamer
+    app --> others
     cli --> organizer["file_organizer.py"]
     cli --> renamer["bulk_renamer.py"]
     cli --> others["Six other commands"]
@@ -236,8 +265,11 @@ flowchart LR
 
 | File or folder | Responsibility |
 |---|---|
-| `src/autotoolkit/app.py` | The window. Slow work runs on a second thread so it never freezes |
-| `src/autotoolkit/app_texts.py` | Everything the app says, in English and Arabic |
+| `src/autotoolkit/app/window.py` | The window: side menu, language, and running slow work on a second thread so it never freezes |
+| `src/autotoolkit/app/pages.py` | One page per tool. Each collects options, calls a command and shows the result |
+| `src/autotoolkit/app/texts.py` | Everything the app says, in English and Arabic |
+| `src/autotoolkit/app/icons.py` | Icons, drawn in code |
+| `src/autotoolkit/app/selftest.py` | Uses every tool through the real window, to test the finished app |
 | `src/autotoolkit/cli.py` | Sends `autotoolkit <command>` to the right module |
 | `src/autotoolkit/commands/` | One module per command, usable from the command line or your own code |
 | `src/autotoolkit/rules.py` | Checks rules and picks the folder for a file |
@@ -245,14 +277,15 @@ flowchart LR
 | `src/autotoolkit/_common.py` | Shared safety checks and complete-or-nothing file writing |
 | `src/autotoolkit/default_config.py` | Default file types and private file types |
 | `tests/` | One test file per module |
-| `packaging/` | Turns the app into `AutoToolkit.exe` |
+| `packaging/` | Turns the app into `AutoToolkit.exe` and its installer |
 | `.github/workflows/` | Tests every push on Linux and Windows, and builds the app |
 
 ### Releases
 
-Pushing a version tag such as `v1.2.0` makes GitHub build `AutoToolkit.exe`,
-organize and undo a test folder with it, and attach it to the release only if
-that worked. Update the download link at the top of this page at the same time.
+Pushing a version tag such as `v1.3.0` makes GitHub build the app and its
+installer, install it, use every tool, update it and uninstall it. Both files are
+attached to the release only if all of that worked. Update the download link at
+the top of this page at the same time.
 
 ## Use it in your own code
 
