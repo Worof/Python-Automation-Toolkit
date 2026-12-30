@@ -29,3 +29,21 @@ def test_pdf2audio_never_overwrites_by_default(tmp_path):
     (tmp_path / "a.wav").write_text("mine")
     with pytest.raises(SystemExit, match="already exists"):
         main(["pdf2audio", str(tmp_path / "a.pdf"), "--output", str(tmp_path / "a.wav")])
+
+
+def test_silent_audio_is_an_error(tmp_path, monkeypatch):
+    def say_nothing(_text, path):
+        with open(path, "wb") as f:
+            f.write(b"RIFF" + b"\0" * 42)
+
+    monkeypatch.setattr(pdf_to_audio, "_speak", say_nothing)
+    monkeypatch.setattr(pdf_to_audio, "_speak_on_windows", say_nothing)
+    with pytest.raises(RuntimeError, match="no audio"):
+        pdf_to_audio.text_to_audio("hello", str(tmp_path / "a.wav"), "wav")
+    assert not (tmp_path / "a.wav").exists()
+
+
+def test_arabic_text_is_recognized():
+    assert pdf_to_audio.is_arabic("مرحبا بكم في Auto")
+    assert not pdf_to_audio.is_arabic("Hello مرحبا world")
+    assert not pdf_to_audio.is_arabic("123")

@@ -16,7 +16,7 @@ import filecmp
 import hashlib
 import os
 from collections import defaultdict
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from .._common import REPOSITORY_FOLDERS, require_directory, require_safe_directory, warn, warn_unreadable
 
@@ -76,8 +76,16 @@ def find_duplicates(root_dir: str, recursive: bool = True) -> Dict[str, List[str
     return dict(duplicates)
 
 
-def remove_duplicates(duplicates: Dict[str, List[str]], dry_run: bool = True, keep: str = "first") -> List[str]:
-    """Delete all but one file from each duplicate group. Returns paths removed."""
+def remove_duplicates(
+    duplicates: Dict[str, List[str]],
+    dry_run: bool = True,
+    keep: str = "first",
+    remove: Callable[[str], None] = os.remove,
+) -> List[str]:
+    """Delete all but one file from each duplicate group. Returns paths removed.
+
+    remove is what gets rid of a file; the app passes one that uses the Recycle Bin.
+    """
     removed = []
     for group in duplicates.values():
         ordered = sorted(group)
@@ -94,7 +102,7 @@ def remove_duplicates(duplicates: Dict[str, List[str]], dry_run: bool = True, ke
                     if not filecmp.cmp(path, ordered[survivor_index], shallow=False):
                         warn(f"Keeping '{path}': it changed since the scan.")
                         continue
-                    os.remove(path)
+                    remove(path)
                 except OSError as e:
                     warn(f"Failed to remove '{path}': {e}")
                     continue

@@ -34,21 +34,28 @@ def extract_pdf_text(pdf_path: str) -> str:
 
 
 def text_to_audio(text: str, output_file: str, audio_format: str = "mp3", bitrate: str = "192k") -> None:
-    import pyttsx3
-    from pydub import AudioSegment
-
-    engine = pyttsx3.init()
-    engine.setProperty("rate", 150)
-
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         temp_wav = tmp.name
 
     try:
-        engine.save_to_file(text, temp_wav)
-        engine.runAndWait()
-        if os.path.getsize(temp_wav) == 0:
+        if os.name == "nt":
+            _speak_on_windows(text, temp_wav)
+        else:
+            _speak(text, temp_wav)
+        # A file with only a header means the voice said nothing.
+        if os.path.getsize(temp_wav) < 1000:
             raise RuntimeError("the text-to-speech engine produced no audio")
-        audio = AudioSegment.from_wav(temp_wav)
+
+        with open(temp_wav, "rb") as f:
+            is_wav = f.read(4) == b"RIFF"
+        if audio_format == "wav" and is_wav:  # already what was asked for; no ffmpeg needed
+            with atomic_path(output_file) as temporary:
+                shutil.copyfile(temp_wav, temporary)
+            return
+
+        from pydub import AudioSegment
+
+        audio = AudioSegment.from_file(temp_wav)
         with atomic_path(output_file) as temporary:
             audio.export(temporary, format=FFMPEG_FORMATS.get(audio_format, audio_format), bitrate=bitrate)
     finally:
@@ -56,11 +63,67 @@ def text_to_audio(text: str, output_file: str, audio_format: str = "mp3", bitrat
             os.remove(temp_wav)
 
 
-def list_voices():
+def _speak(text: str, wav_path: str) -> None:
     import pyttsx3
 
     engine = pyttsx3.init()
-    return engine.getProperty("voices")
+    engine.setProperty("rate", 150)
+    engine.save_to_file(text, wav_path)
+    engine.runAndWait()
+
+
+def is_arabic(text: str) -> bool:
+    """True if most of the letters are Arabic."""
+    letters = [c for c in text if c.isalpha()]
+    return sum("\u0600" <= c <= "\u06ff" or "\ufb50" <= c <= "\ufeff" for c in letters) * 2 > len(letters)
+
+
+def _speak_on_windows(text: str, wav_path: str) -> None:
+    """Use Windows speech directly: pyttsx3 can finish there without writing any sound."""
+    import comtypes
+    import comtypes.client
+
+    comtypes.CoInitialize()  # needed once on every thread
+    try:
+        voice = comtypes.client.CreateObject("SAPI.SpVoice", dynamic=True)
+        voices = voice.GetVoices()
+        installed = [voices.Item(number) for number in range(voices.Count)]
+        if not installed:
+            raise RuntimeError("Windows has no voices installed. Add one in Settings > Time & language > Speech.")
+        if is_arabic(text):
+            arabic = [v for v in installed if _voice_language(v) == 0x01]
+            if not arabic:
+                raise RuntimeError(
+                    "This PDF is in Arabic, but Windows has no Arabic voice. Add one in Settings > Time & language > Speech."
+                )
+            voice.Voice = arabic[0]
+
+        stream = comtypes.client.CreateObject("SAPI.SpFileStream", dynamic=True)
+        stream.Open(wav_path, 3, False)  # 3: create the file for writing
+        try:
+            voice.AudioOutputStream = stream
+            voice.Speak(text, 16)  # 16: plain text, so "<" in a PDF isn't read as markup
+        finally:
+            stream.Close()
+        del voice, voices, installed, stream  # release before CoUninitialize
+    finally:
+        comtypes.CoUninitialize()
+
+
+def _voice_language(voice) -> int:
+    """The main language of a Windows voice, without the country. Arabic is 1."""
+    try:
+        return int(voice.GetAttribute("Language").split(";")[0], 16) & 0x3FF
+    except (OSError, ValueError):
+        return 0
+
+
+def convert(pdf_path: str, output_file: str, audio_format: str, bitrate: str = "192k") -> None:
+    """Read a PDF aloud into output_file. Raises ValueError if it has no text."""
+    text = extract_pdf_text(pdf_path)
+    if not text.strip():
+        raise ValueError(f"No text found in {pdf_path}. It may be a scanned PDF, which needs OCR first.")
+    text_to_audio(text, output_file, audio_format=audio_format, bitrate=bitrate)
 
 
 def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
@@ -92,10 +155,7 @@ def main(argv: Optional[list] = None, prog: Optional[str] = None) -> None:
         raise SystemExit(f"ffmpeg is needed to write {audio_format} files. Install it, or use a .wav output file.")
 
     try:
-        text = extract_pdf_text(pdf_path)
-        if not text.strip():
-            raise SystemExit(f"No text found in {pdf_path}. It may be a scanned PDF, which needs OCR first.")
-        text_to_audio(text, output_file, audio_format=audio_format, bitrate=args.bitrate)
+        convert(pdf_path, output_file, audio_format, args.bitrate)
     except ModuleNotFoundError as e:
         raise SystemExit(
             f"pdf2audio is missing '{e.name}'. Install what it needs with: "

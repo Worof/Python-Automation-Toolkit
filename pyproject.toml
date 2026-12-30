@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auto-toolkit-cli"
-version = "1.2.0"
+version = "1.3.0"
 description = "A small CLI toolkit of everyday automation utilities: file organizing, duplicate finding, bulk renaming, disk usage reports, port scanning, image resizing, PDF-to-audio, and ad-hoc API requests."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -30,9 +30,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+app = ["customtkinter>=5.2", "Pillow>=9.0", "Send2Trash>=1.8"]
 images = ["Pillow>=9.0"]
-audio = ["pyttsx3>=2.90", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65", "audioop-lts>=0.2; python_version >= '3.13'"]
-all = ["Pillow>=9.0", "pyttsx3>=2.90", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65", "audioop-lts>=0.2; python_version >= '3.13'"]
+audio = ["pyttsx3>=2.90", "comtypes>=1.2; sys_platform == 'win32'", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65", "audioop-lts>=0.2; python_version >= '3.13'"]
+all = ["customtkinter>=5.2", "Pillow>=9.0", "Send2Trash>=1.8", "pyttsx3>=2.90", "comtypes>=1.2; sys_platform == 'win32'", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65", "audioop-lts>=0.2; python_version >= '3.13'"]
 dev = ["pytest>=7.0", "pytest-cov>=4.0"]
 
 [project.urls]

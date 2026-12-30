@@ -1,7 +1,7 @@
 name: Build Windows app
 
 # Every push builds a test copy (see the run's Artifacts).
-# Pushing a version tag such as v1.2.0 also publishes it on the Releases page.
+# Pushing a version tag such as v1.3.0 also publishes it on the Releases page.
 on:
   push:
   workflow_dispatch:
@@ -12,24 +12,56 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      APP_OPTIONS: >-
+        --noconfirm --windowed --name AutoToolkit --icon build/icon.ico
+        --collect-data customtkinter
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install . pyinstaller
-      - name: Build
-        run: pyinstaller --onefile --windowed --name AutoToolkit packaging/app_launcher.py
-      - name: Organize and undo a folder with the finished app
+      - run: pip install ".[all]" pyinstaller
+      - name: Build the app
+        shell: bash
+        run: |
+          mkdir -p build
+          python packaging/make_icon.py build/icon.ico
+          pyinstaller $APP_OPTIONS --onedir --distpath dist/installed packaging/app_launcher.py
+          pyinstaller $APP_OPTIONS --onefile packaging/app_launcher.py
+      - name: Build the installer
         shell: pwsh
         run: |
-          $app = Start-Process dist/AutoToolkit.exe -ArgumentList '--self-test' -PassThru
-          if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'The app did not finish its self-test.' }
-          if ($app.ExitCode -ne 0) { throw "The self-test failed with exit code $($app.ExitCode)." }
-      - name: Take pictures of the app
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          $version = python -c "import autotoolkit; print(autotoolkit.__version__)"
+          & $iscc "/DAppVersion=$version" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'The installer could not be built.' }
+      - name: Install it, use every tool, then uninstall
+        shell: pwsh
         run: |
-          pip install Pillow
-          python packaging/screenshot.py screenshots
+          function Invoke-App($path, $arguments, $what) {
+            $process = Start-Process $path -ArgumentList $arguments -PassThru
+            if (-not $process.WaitForExit(240000)) { $process.Kill(); throw "$what did not finish." }
+            if ($process.ExitCode -ne 0) {
+              Get-Content "$env:TEMP\autotoolkit-self-test.txt" -ErrorAction Ignore | Write-Host
+              throw "$what failed with exit code $($process.ExitCode)."
+            }
+            Write-Host "$what worked."
+          }
+          $installed = "$env:LOCALAPPDATA\Programs\Auto Toolkit"
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Auto Toolkit.lnk'
+
+          Invoke-App dist\AutoToolkit.exe '--self-test' 'Portable app'
+          Invoke-App dist\AutoToolkit-Setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' 'Installer'
+          if (-not (Test-Path $shortcut)) { throw 'The desktop shortcut is missing.' }
+          Invoke-App "$installed\AutoToolkit.exe" '--self-test' 'Installed app'
+          Invoke-App dist\AutoToolkit-Setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' 'Installing over the old version'
+          Invoke-App "$installed\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' 'Uninstaller'
+          Start-Sleep 5
+          if (Test-Path $shortcut) { throw 'Uninstalling left the desktop shortcut behind.' }
+      - name: Take pictures of the app
+        run: python packaging/screenshot.py screenshots
       - uses: actions/upload-artifact@v7
         with:
           name: screenshots
@@ -37,7 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: AutoToolkit-windows
-          path: dist/AutoToolkit.exe
+          path: dist/*.exe
           if-no-files-found: error
 
   release:
@@ -55,5 +87,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: >
-          gh release create "$GITHUB_REF_NAME" AutoToolkit.exe --generate-notes ||
-          gh release upload "$GITHUB_REF_NAME" AutoToolkit.exe --clobber
+          gh release create "$GITHUB_REF_NAME" *.exe --generate-notes ||
+          gh release upload "$GITHUB_REF_NAME" *.exe --clobber

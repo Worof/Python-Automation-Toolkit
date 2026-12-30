@@ -11,3 +11,4 @@ build/
 venv/
 .autotoolkit_*.json
 *.spec
+/screenshots/
