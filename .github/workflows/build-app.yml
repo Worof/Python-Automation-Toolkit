@@ -44,7 +44,10 @@ jobs:
           function Invoke-App($path, $arguments, $what) {
             $process = Start-Process $path -ArgumentList $arguments -PassThru
             if (-not $process.WaitForExit(240000)) { $process.Kill(); throw "$what did not finish." }
-            if ($process.ExitCode -ne 0) { throw "$what failed with exit code $($process.ExitCode)." }
+            if ($process.ExitCode -ne 0) {
+              Get-Content "$env:TEMP\autotoolkit-self-test.txt" -ErrorAction Ignore | Write-Host
+              throw "$what failed with exit code $($process.ExitCode)."
+            }
             Write-Host "$what worked."
           }
           $installed = "$env:LOCALAPPDATA\Programs\Auto Toolkit"

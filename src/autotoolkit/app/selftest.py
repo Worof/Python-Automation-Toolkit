@@ -7,6 +7,7 @@ import os
 import tempfile
 import threading
 import time
+import traceback
 from pathlib import Path
 
 from PIL import Image
@@ -63,6 +64,18 @@ def _expect(app: App, condition: bool, step: str) -> None:
 
 
 def run() -> None:
+    """Run the test, and leave a report for builds, where nothing printed is seen."""
+    report = "self-test passed"
+    try:
+        _run()
+    except BaseException:
+        report = traceback.format_exc()
+        raise
+    finally:
+        Path(tempfile.gettempdir(), "autotoolkit-self-test.txt").write_text(report, encoding="utf-8")
+
+
+def _run() -> None:
     for language in ("en", "ar"):
         app = App(language)
         with tempfile.TemporaryDirectory() as folder:
