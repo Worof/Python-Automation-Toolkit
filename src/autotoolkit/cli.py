@@ -44,6 +44,12 @@ SUBCOMMANDS = {
 def main(argv: Optional[List[str]] = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
 
+    # Windows consoles and pipes may not support every filename (Arabic, emoji).
+    # Print a stand-in for those characters rather than crash halfway through.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
+
     parser = argparse.ArgumentParser(prog="autotoolkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version=f"auto-toolkit-cli {__version__}")
     subparsers = parser.add_subparsers(dest="command")
@@ -54,10 +60,6 @@ def main(argv: Optional[List[str]] = None) -> None:
     # forwarded to that module's own argparse parser.
     if not argv or argv[0] in ("-h", "--help"):
         parser.print_help()
-        if not argv:
-            print("\nAvailable commands:")
-            for name, (_module, help_text) in SUBCOMMANDS.items():
-                print(f"  {name:<15} {help_text}")
         return
     if argv[0] == "--version":
         parser.parse_args(argv)
@@ -68,7 +70,10 @@ def main(argv: Optional[List[str]] = None) -> None:
         parser.error(f"Unknown command '{command}'. Run 'autotoolkit --help' to see available commands.")
 
     module, _help_text = SUBCOMMANDS[command]
-    module.main(rest)
+    try:
+        module.main(rest, prog=f"autotoolkit {command}")
+    except (KeyboardInterrupt, EOFError):
+        raise SystemExit("\nCancelled.")
 
 
 if __name__ == "__main__":

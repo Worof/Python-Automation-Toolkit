@@ -6,6 +6,8 @@ import argparse
 import os
 from typing import List, Optional, Tuple
 
+from ._common import require_directory
+
 
 def human_readable(num_bytes: float) -> str:
     for unit in ["B", "KB", "MB", "GB", "TB"]:
@@ -27,7 +29,8 @@ def scan_directory(root_dir: str) -> Tuple[int, List[Tuple[str, int]], dict]:
         for filename in filenames:
             path = os.path.join(dirpath, filename)
             try:
-                size = os.path.getsize(path)
+                # lstat: count a symlink as itself, not as the file it points to
+                size = os.lstat(path).st_size
             except OSError:
                 continue
             file_sizes.append((path, size))
@@ -52,15 +55,18 @@ def _aggregate(root_dir: str, file_sizes: List[Tuple[str, int]]) -> dict:
     return dir_sizes
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Show directory sizes and the largest files within a tree.")
+def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog=prog, description="Show directory sizes and the largest files within a tree.")
     parser.add_argument("directory", nargs="?", default=".", help="Directory to analyze (default: cwd)")
     parser.add_argument("--top", type=int, default=10, help="Number of largest files/folders to show (default: 10)")
     return parser
 
 
-def main(argv: Optional[List[str]] = None) -> None:
-    args = build_parser().parse_args(argv)
+def main(argv: Optional[List[str]] = None, prog: Optional[str] = None) -> None:
+    args = build_parser(prog).parse_args(argv)
+    if args.top < 1:
+        raise SystemExit("--top must be at least 1.")
+    require_directory(args.directory)
 
     total, file_sizes, dir_sizes = scan_directory(args.directory)
 

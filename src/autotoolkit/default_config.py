@@ -5,7 +5,7 @@ with the same shape: {"FolderName": [".ext1", ".ext2", ...], ...}
 """
 
 DEFAULT_EXTENSION_MAP = {
-    "Images": [".png", ".jpg", ".jpeg", ".gif", ".tif", ".bmp", ".webp", ".svg"],
+    "Images": [".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".bmp", ".webp", ".svg"],
     "Videos": [".mp4", ".mov", ".wmv", ".flv", ".mkv", ".avi", ".webm"],
     "Documents": [
         ".pdf", ".doc", ".docx", ".html", ".htm", ".odt",
@@ -18,6 +18,6 @@ DEFAULT_EXTENSION_MAP = {
     "Applications": [".exe", ".msi", ".dmg", ".apk"],
 }
 
-# Extensions the organizer will always flag for confirmation before moving,
+# Extensions the organizer never moves without asking (--interactive),
 # regardless of which config is loaded.
 SENSITIVE_EXTENSIONS = [".key", ".pem", ".env", ".pfx", ".p12"]

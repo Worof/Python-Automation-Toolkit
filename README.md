@@ -1,8 +1,6 @@
 # auto-toolkit-cli
 
 [![CI](https://github.com/Worof/Python-Automation-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Worof/Python-Automation-Toolkit/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/auto-toolkit-cli.svg)](https://pypi.org/project/auto-toolkit-cli/)
-[![Python versions](https://img.shields.io/pypi/pyversions/auto-toolkit-cli.svg)](https://pypi.org/project/auto-toolkit-cli/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A small, dependency-light CLI toolkit for everyday automation: organizing
@@ -12,20 +10,24 @@ API requests — all from one command.
 
 ## Install
 
+Needs Python 3.9 or newer.
+
 ```bash
-pip install auto-toolkit-cli
+pip install git+https://github.com/Worof/Python-Automation-Toolkit.git
 ```
 
 Some commands need extra dependencies, installed as optional extras:
 
 ```bash
-pip install "auto-toolkit-cli[images]"   # resize-images (Pillow)
-pip install "auto-toolkit-cli[audio]"    # pdf2audio (pyttsx3, pdfplumber, pydub, tqdm)
-pip install "auto-toolkit-cli[all]"      # everything
+pip install "auto-toolkit-cli[images] @ git+https://github.com/Worof/Python-Automation-Toolkit.git"   # resize-images (Pillow)
+pip install "auto-toolkit-cli[audio] @ git+https://github.com/Worof/Python-Automation-Toolkit.git"    # pdf2audio (pyttsx3, pdfplumber, pydub, tqdm)
+pip install "auto-toolkit-cli[all] @ git+https://github.com/Worof/Python-Automation-Toolkit.git"      # everything
 ```
 
 `organize`, `duplicates`, `rename`, `disk-usage`, `portscan`, and `api` work
-with the base install — no extras required.
+with the base install — no extras required. `pdf2audio` also needs
+[ffmpeg](https://ffmpeg.org/) for every output format except `.wav`, and on
+Linux a speech engine (`espeak-ng`).
 
 ## Commands
 
@@ -57,6 +59,7 @@ autotoolkit duplicates ~/Pictures --delete
 
 # Rename IMG_001.jpg, IMG_002.jpg -> vacation_001.jpg, vacation_002.jpg
 autotoolkit rename ~/Photos --pattern "IMG_" --replace "vacation_"
+autotoolkit rename ~/Photos --undo   # revert the last run
 
 # What's eating disk space in this folder?
 autotoolkit disk-usage ~/Videos --top 20
@@ -98,8 +101,14 @@ pytest --cov=autotoolkit
 
 ## Security notes
 
-- `organize` flags files with sensitive extensions (`.key`, `.pem`, `.env`,
-  etc.) before moving them.
+- `organize` and `rename` never overwrite an existing file. `organize
+  --interactive` can, but only if you say so for that file.
+- `organize` won't move files with sensitive extensions (`.key`, `.pem`,
+  `.env`, etc.) unless you confirm each one with `--interactive`.
+- `duplicates` ignores symlinks, hard links and empty files. `--delete` is
+  permanent, so try it with `--dry-run` first.
+- Undo covers the last run only. It is recorded in a hidden
+  `.autotoolkit_*.json` file inside the folder.
 - `api`'s `--data` argument is parsed as JSON, never evaluated as code.
 - `portscan` is intended for hosts and networks you own or have permission
   to test.

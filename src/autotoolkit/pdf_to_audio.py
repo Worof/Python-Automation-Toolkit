@@ -4,8 +4,18 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import tempfile
 from typing import Optional
+
+# Formats whose ffmpeg name differs from the usual file extension.
+FFMPEG_FORMATS = {"m4a": "ipod", "aac": "adts", "wma": "asf"}
+
+
+def pick_format(output_file: str, requested: Optional[str] = None) -> str:
+    """Use the requested format, else the output file's extension, else mp3."""
+    extension = os.path.splitext(output_file)[1].lstrip(".")
+    return (requested or extension or "mp3").lower()
 
 
 def extract_pdf_text(pdf_path: str) -> str:
@@ -34,8 +44,10 @@ def text_to_audio(text: str, output_file: str, audio_format: str = "mp3", bitrat
     try:
         engine.save_to_file(text, temp_wav)
         engine.runAndWait()
+        if os.path.getsize(temp_wav) == 0:
+            raise RuntimeError("the text-to-speech engine produced no audio")
         audio = AudioSegment.from_wav(temp_wav)
-        audio.export(output_file, format=audio_format, bitrate=bitrate)
+        audio.export(output_file, format=FFMPEG_FORMATS.get(audio_format, audio_format), bitrate=bitrate)
     finally:
         if os.path.exists(temp_wav):
             os.remove(temp_wav)
@@ -48,26 +60,41 @@ def list_voices():
     return engine.getProperty("voices")
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Convert a PDF's text into an audio file.")
+def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog=prog, description="Convert a PDF's text into an audio file.")
     parser.add_argument("pdf", nargs="?", help="Path to the PDF file")
     parser.add_argument("--output", help="Output audio filename, e.g. book.mp3")
-    parser.add_argument("--format", default="mp3", help="Audio format (default: mp3)")
+    parser.add_argument("--format", help="Audio format (default: from --output's extension, else mp3)")
     parser.add_argument("--bitrate", default="192k", help="Audio bitrate (default: 192k)")
     return parser
 
 
-def main(argv: Optional[list] = None) -> None:
-    args = build_parser().parse_args(argv)
+def main(argv: Optional[list] = None, prog: Optional[str] = None) -> None:
+    args = build_parser(prog).parse_args(argv)
 
     pdf_path = args.pdf or input("Enter the PDF file path: ")
-    output_file = args.output or input("Enter the output audio filename (e.g. book.mp3): ")
-
-    if not os.path.exists(pdf_path):
+    if not os.path.isfile(pdf_path):
         raise SystemExit(f"The file {pdf_path} was not found.")
 
-    text = extract_pdf_text(pdf_path)
-    text_to_audio(text, output_file, audio_format=args.format, bitrate=args.bitrate)
+    output_file = args.output or input("Enter the output audio filename (e.g. book.mp3): ")
+    audio_format = pick_format(output_file, args.format)
+
+    # Check before the slow part: every format but wav is encoded by ffmpeg.
+    if audio_format != "wav" and not shutil.which("ffmpeg"):
+        raise SystemExit(f"ffmpeg is needed to write {audio_format} files. Install it, or use a .wav output file.")
+
+    try:
+        text = extract_pdf_text(pdf_path)
+        if not text.strip():
+            raise SystemExit(f"No text found in {pdf_path}. It may be a scanned PDF, which needs OCR first.")
+        text_to_audio(text, output_file, audio_format=audio_format, bitrate=args.bitrate)
+    except ModuleNotFoundError as e:
+        raise SystemExit(
+            f"pdf2audio is missing '{e.name}'. Install what it needs with: "
+            "pip install pyttsx3 pdfplumber pydub tqdm (plus audioop-lts on Python 3.13+)"
+        )
+    except Exception as e:  # PDF, speech and ffmpeg errors come from three libraries
+        raise SystemExit(f"Can't convert {pdf_path}: {e}")
     print(f"Finished. Saved to {output_file}")
 
 

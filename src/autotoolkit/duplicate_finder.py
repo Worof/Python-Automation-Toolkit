@@ -3,6 +3,10 @@
 Two files are considered duplicates only if their sizes match AND their
 full-content hash matches (size is checked first as a cheap filter so we
 don't hash every file).
+
+Symlinks, extra hard links to the same file, and empty files are ignored:
+none of them waste space, and deleting them (or what they point at) can lose
+data or break projects that rely on empty files such as __init__.py.
 """
 
 from __future__ import annotations
@@ -12,6 +16,8 @@ import hashlib
 import os
 from collections import defaultdict
 from typing import Dict, List, Optional
+
+from ._common import require_directory, warn
 
 
 def hash_file(path: str, chunk_size: int = 65536, algo: str = "sha256") -> str:
@@ -25,6 +31,7 @@ def hash_file(path: str, chunk_size: int = 65536, algo: str = "sha256") -> str:
 def find_duplicates(root_dir: str, recursive: bool = True) -> Dict[str, List[str]]:
     """Return {hash: [file paths]} for every hash shared by 2+ files."""
     by_size: Dict[int, List[str]] = defaultdict(list)
+    seen_inodes = set()
 
     if recursive:
         walker = os.walk(root_dir)
@@ -32,18 +39,34 @@ def find_duplicates(root_dir: str, recursive: bool = True) -> Dict[str, List[str
         walker = [(root_dir, [], os.listdir(root_dir))]
 
     for dirpath, _dirnames, filenames in walker:
-        for filename in filenames:
+        for filename in sorted(filenames):
             path = os.path.join(dirpath, filename)
-            if os.path.isfile(path):
-                by_size[os.path.getsize(path)].append(path)
+            if os.path.islink(path) or not os.path.isfile(path):
+                continue
+            try:
+                info = os.stat(path)
+            except OSError as e:
+                warn(f"Skipping '{path}': {e}")
+                continue
+            if info.st_size == 0:
+                continue
+            if info.st_ino:  # 0 on filesystems without inode numbers
+                inode = (info.st_dev, info.st_ino)
+                if inode in seen_inodes:
+                    continue
+                seen_inodes.add(inode)
+            by_size[info.st_size].append(path)
 
     duplicates: Dict[str, List[str]] = defaultdict(list)
-    for size, paths in by_size.items():
+    for paths in by_size.values():
         if len(paths) < 2:
             continue
         by_hash: Dict[str, List[str]] = defaultdict(list)
         for path in paths:
-            by_hash[hash_file(path)].append(path)
+            try:
+                by_hash[hash_file(path)].append(path)
+            except OSError as e:
+                warn(f"Skipping '{path}': {e}")
         for file_hash, group in by_hash.items():
             if len(group) > 1:
                 duplicates[file_hash] = group
@@ -63,14 +86,18 @@ def remove_duplicates(duplicates: Dict[str, List[str]], dry_run: bool = True, ke
             if dry_run:
                 print(f"[DRY RUN] Would remove: {path}")
             else:
-                os.remove(path)
+                try:
+                    os.remove(path)
+                except OSError as e:
+                    warn(f"Failed to remove '{path}': {e}")
+                    continue
                 print(f"Removed: {path}")
             removed.append(path)
     return removed
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Find duplicate files by content hash.")
+def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog=prog, description="Find duplicate files by content hash.")
     parser.add_argument("directory", nargs="?", default=".", help="Directory to scan (default: cwd)")
     parser.add_argument("--no-recursive", action="store_true", help="Only scan the top-level directory")
     parser.add_argument("--delete", action="store_true", help="Delete duplicates, keeping one copy of each")
@@ -79,8 +106,9 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[List[str]] = None) -> None:
-    args = build_parser().parse_args(argv)
+def main(argv: Optional[List[str]] = None, prog: Optional[str] = None) -> None:
+    args = build_parser(prog).parse_args(argv)
+    require_directory(args.directory)
     duplicates = find_duplicates(args.directory, recursive=not args.no_recursive)
 
     if not duplicates:
