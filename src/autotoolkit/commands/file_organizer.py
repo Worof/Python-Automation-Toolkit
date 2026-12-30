@@ -14,8 +14,15 @@ import os
 import shutil
 from typing import Callable, Dict, List, Optional
 
-from ._common import LOG_NAMES, ORGANIZE_LOG, read_log, require_directory, warn, write_log
-from .default_config import DEFAULT_EXTENSION_MAP, SENSITIVE_EXTENSIONS
+from .._common import (
+    LOG_NAMES,
+    ORGANIZE_LOG,
+    read_log,
+    require_directory,
+    warn,
+    write_log,
+)
+from ..default_config import DEFAULT_EXTENSION_MAP, SENSITIVE_EXTENSIONS
 
 logger = logging.getLogger(__name__)
 

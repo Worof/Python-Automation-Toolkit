@@ -83,11 +83,27 @@ Every command is also a plain importable module, so you can call the
 underlying functions directly instead of shelling out:
 
 ```python
-from autotoolkit.duplicate_finder import find_duplicates
-from autotoolkit.file_organizer import organize, DEFAULT_EXTENSION_MAP
+from autotoolkit.commands.duplicate_finder import find_duplicates
+from autotoolkit.commands.file_organizer import organize
+from autotoolkit.default_config import DEFAULT_EXTENSION_MAP
 
 duplicates = find_duplicates("/path/to/folder")
 organize("/path/to/folder", DEFAULT_EXTENSION_MAP, dry_run=True)
+```
+
+## Project structure
+
+```
+├── src/autotoolkit/
+│   ├── cli.py              # the autotoolkit command; routes to a subcommand
+│   ├── default_config.py   # default file types for organize
+│   ├── _common.py          # shared helpers
+│   └── commands/           # one module per subcommand
+├── tests/                  # one test file per subcommand
+├── .github/                # CI workflow, issue and PR templates
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+└── pyproject.toml
 ```
 
 ## Development
@@ -115,7 +131,7 @@ pytest --cov=autotoolkit
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run `pytest` before submitting.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

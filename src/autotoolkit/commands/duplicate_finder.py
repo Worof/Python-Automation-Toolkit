@@ -17,7 +17,7 @@ import os
 from collections import defaultdict
 from typing import Dict, List, Optional
 
-from ._common import require_directory, warn
+from .._common import require_directory, warn
 
 
 def hash_file(path: str, chunk_size: int = 65536, algo: str = "sha256") -> str:

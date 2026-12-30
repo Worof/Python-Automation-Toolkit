@@ -1,4 +1,11 @@
-from autotoolkit.bulk_renamer import apply_renames, plan_renames, undo_renames
+import os
+
+import pytest
+
+from autotoolkit.cli import main
+from autotoolkit.commands.bulk_renamer import apply_renames, plan_renames, undo_renames
+
+from .helpers import files
 
 
 def test_plan_renames_with_pattern(tmp_path):
@@ -46,3 +53,82 @@ def test_apply_renames_skips_existing_target(tmp_path):
 
     assert performed == []
     assert (tmp_path / "old.txt").exists()
+
+
+def test_rename_into_names_being_freed(tmp_path):
+    (tmp_path / "a1.txt").write_text("1")
+    (tmp_path / "a11.txt").write_text("11")
+    main(["rename", str(tmp_path), "--pattern", "^a1", "--replace", "a11"])
+    assert files(tmp_path) == {"a11.txt": "1", "a111.txt": "11"}
+    main(["rename", str(tmp_path), "--undo"])
+    assert files(tmp_path) == {"a1.txt": "1", "a11.txt": "11"}
+
+
+def test_rename_handles_cycles(tmp_path):
+    for name in "abcde":
+        (tmp_path / name).write_text(name)
+    apply_renames(str(tmp_path), [("a", "b"), ("b", "a"), ("c", "d"), ("d", "e"), ("e", "c")])
+    assert files(tmp_path) == {"b": "a", "a": "b", "d": "c", "e": "d", "c": "e"}
+
+
+def test_rename_failure_midway_keeps_every_file(tmp_path, monkeypatch):
+    for name in "abc":
+        (tmp_path / name).write_text(name)
+    real_rename = os.rename
+
+    def flaky(src, dst):
+        if os.path.basename(src) == "b" and os.path.basename(dst) == "c":
+            raise PermissionError("locked")
+        real_rename(src, dst)
+
+    monkeypatch.setattr(os, "rename", flaky)
+    apply_renames(str(tmp_path), [("a", "b"), ("b", "c"), ("c", "a")])
+    assert sorted(files(tmp_path).values()) == ["a", "b", "c"]
+    assert not list(tmp_path.glob(".autotoolkit_tmp*"))
+
+
+def test_rename_collision_keeps_both(tmp_path, capsys):
+    (tmp_path / "x1.txt").write_text("1")
+    (tmp_path / "x2.txt").write_text("2")
+    main(["rename", str(tmp_path), "--pattern", r"\d", "--dry-run"])
+    assert "Skipping 'x2.txt'" in capsys.readouterr().err
+    main(["rename", str(tmp_path), "--pattern", r"\d"])
+    assert files(tmp_path) == {"x.txt": "1", "x2.txt": "2"}
+
+
+def test_rename_leaves_its_log_alone(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "a.txt").write_text("1")
+    main(["rename", ".", "--prefix", "x_", "--log-file", "log.json"])
+    main(["rename", ".", "--prefix", "y_", "--log-file", "log.json"])
+    main(["rename", "--undo", "--log-file", "log.json"])
+    assert files(tmp_path) == {"x_a.txt": "1"}
+
+
+def test_rename_invalid_name_does_not_lose_undo(tmp_path):
+    (tmp_path / "a.txt").write_text("1")
+    (tmp_path / "b.txt").write_text("2")
+    main(["rename", str(tmp_path), "--pattern", "b", "--replace", "no/b", "--prefix", "z"])
+    assert files(tmp_path) == {"za.txt": "1", "b.txt": "2"}
+    main(["rename", str(tmp_path), "--undo"])
+    assert files(tmp_path) == {"a.txt": "1", "b.txt": "2"}
+
+
+def test_rename_undo_never_overwrites(tmp_path):
+    (tmp_path / "a.txt").write_text("original")
+    main(["rename", str(tmp_path), "--prefix", "x"])
+    (tmp_path / "a.txt").write_text("newer")
+    main(["rename", str(tmp_path), "--undo"])
+    assert files(tmp_path) == {"xa.txt": "original", "a.txt": "newer"}
+
+
+def test_rename_case_only(tmp_path):
+    (tmp_path / "IMG.jpg").write_text("1")
+    main(["rename", str(tmp_path), "--pattern", "IMG", "--replace", "img"])
+    assert os.listdir(tmp_path).count("img.jpg") == 1
+
+
+def test_rename_bad_regex_is_a_clean_error(tmp_path):
+    (tmp_path / "a.txt").write_text("1")
+    with pytest.raises(SystemExit, match="Invalid --pattern"):
+        main(["rename", str(tmp_path), "--pattern", "("])
