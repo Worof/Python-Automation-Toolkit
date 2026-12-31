@@ -49,6 +49,7 @@ jobs:
               throw "$what failed with exit code $($process.ExitCode)."
             }
             Write-Host "$what worked."
+            if ($arguments -eq '--self-test') { Get-Content "$env:TEMP\autotoolkit-self-test.txt" | Write-Host }
           }
           $installed = "$env:LOCALAPPDATA\Programs\Auto Toolkit"
           $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Auto Toolkit.lnk'

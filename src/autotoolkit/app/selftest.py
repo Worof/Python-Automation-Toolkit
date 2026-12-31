@@ -28,6 +28,9 @@ PDF = (
 )
 
 
+remarks: list = []  # what this computer could and could not test
+
+
 class _Answer(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         body = b'{"hello": "world"}'
@@ -117,11 +120,24 @@ def _new_tools(app: App, folder: Path) -> None:
     _read_text(app, work)
     if os.name == "nt":
         app.show("tidy")
+        app.page.days.set("0")
         click(app, "go")
         _expect(app, app.page.message[0] == "tidy_on", "turn on auto-tidy")
+        _run_schedule_now(work)
         click(app, "stop")
         _expect(app, app.page.message[0] == "tidy_off", "turn off auto-tidy")
         _expect(app, not any(s["folder"] == str(work) for s in auto_tidy.list_schedules()), "forget the schedule")
+
+
+def _run_schedule_now(folder: Path) -> None:
+    """Ask Windows to start the scheduled run, and see whether it tidies the folder."""
+    waiting = folder / "one.csv"
+    auto_tidy._check(auto_tidy._schtasks("/Run", "/TN", auto_tidy._task_name(str(folder))))
+    deadline = time.monotonic() + 60
+    while waiting.exists() and time.monotonic() < deadline:
+        time.sleep(0.5)
+    remarks.append(f"auto-tidy: Windows {'did not run' if waiting.exists() else 'ran'} the schedule")
+    time.sleep(1)  # let it finish writing its undo history
 
 
 def _read_text(app: App, folder: Path) -> None:
@@ -134,8 +150,10 @@ def _read_text(app: App, folder: Path) -> None:
     click(app, "go")
     error = str(app.page.message[1].get("error", ""))
     if "Add English" in error or "Tesseract is needed" in error:
-        return  # this computer has no text recognition, and the app says so
+        remarks.append(f"text from images: not tested, {error}")
+        return
     _expect(app, "2750" in app.page.found, f"text from images, found {app.page.found!r}")
+    remarks.append(f"text from images: read {app.page.found!r}")
 
 
 def _expect(app: App, condition: bool, step: str) -> None:
@@ -147,8 +165,10 @@ def _expect(app: App, condition: bool, step: str) -> None:
 def run() -> None:
     """Run the test, and leave a report for builds, where nothing printed is seen."""
     report = "self-test passed"
+    remarks.clear()
     try:
         _run()
+        report = "\n".join([report, *remarks])
     except BaseException:
         report = traceback.format_exc()
         raise
