@@ -10,6 +10,13 @@ English and Arabic, and your files never leave your computer.
 
 **[⬇ Download for Windows](https://github.com/Worof/Python-Automation-Toolkit/releases/latest/download/AutoToolkit-Setup.exe)** (no Python or administrator password needed)
 
+![The Organize page, showing where each file on the desktop will go](docs/app.webp)
+
+**Latest release: [v1.5.0](https://github.com/Worof/Python-Automation-Toolkit/releases/tag/v1.5.0), 31 December 2026.**
+It doubled the app from 8 tools to 16, adding auto-tidy, backup, find in files,
+convert images, logo and compress, text from images, PDF tools and merge tables.
+See the [changelog](CHANGELOG.md) for every version.
+
 Prefer typing commands? Every tool also works from the [command line](#command-line).
 
 - [Use the app](#use-the-app)
