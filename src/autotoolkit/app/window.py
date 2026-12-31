@@ -124,8 +124,7 @@ class App(ctk.CTk):
 
     def build(self) -> None:
         """Create every widget. Called again to switch language and direction."""
-        for child in self.winfo_children():
-            child.destroy()
+        self.clear(self)
         self.style_table()
 
         sidebar = ctk.CTkFrame(self, width=236, corner_radius=0, fg_color=SIDEBAR)
@@ -196,6 +195,25 @@ class App(ctk.CTk):
         self.content.pack(side=self.start, fill="both", expand=True, padx=28, pady=22)
         self.show(self.page.key)
 
+    def clear(self, parent) -> None:
+        """Remove everything inside a widget, along with any timers it started.
+
+        CustomTkinter leaves timers running after a widget is gone. Tk finds a
+        timer's action by a name that Python can reuse, so a leftover timer
+        could trigger whichever new widget got the same name.
+        """
+        names = set()
+        pending = list(parent.winfo_children())
+        for widget in pending:
+            names.update(getattr(widget, "_tclCommands", None) or ())
+            pending.extend(widget.winfo_children())
+        for child in parent.winfo_children():
+            child.destroy()
+        for timer in self.tk.splitlist(self.tk.call("after", "info")):
+            script, _kind = self.tk.splitlist(self.tk.call("after", "info", timer))
+            if self.tk.splitlist(script)[0] in names:
+                self.tk.call("after", "cancel", timer)
+
     def tidy(self) -> None:
         """Free old widgets. Runs on the window's thread, just before each background job."""
         gc.collect()
@@ -206,8 +224,7 @@ class App(ctk.CTk):
         self.page = self.pages[key]
         for name, button in self.nav.items():
             button.configure(fg_color=SIDEBAR_ACTIVE if name == key else "transparent")
-        for child in self.content.winfo_children():
-            child.destroy()
+        self.clear(self.content)
         self.page.build(self.content)
         self.page.opened()
 
@@ -265,6 +282,8 @@ class App(ctk.CTk):
         self.page.update()
 
     def destroy(self) -> None:
+        for timer in self.tk.splitlist(self.tk.call("after", "info")):
+            self.tk.call("after", "cancel", timer)
         super().destroy()
         gc.enable()
 

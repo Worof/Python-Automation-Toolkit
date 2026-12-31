@@ -13,6 +13,10 @@
 - Uninstalling also turns off auto-tidy
 - An unexpected error in the app is shown in the window instead of being hidden
 
+### Fixed
+- After switching pages, a leftover timer could now and then change an option by
+  itself
+
 ## 1.4.0 — 2026-12-31
 
 ### Added

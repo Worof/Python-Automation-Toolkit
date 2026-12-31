@@ -281,8 +281,7 @@ class Page:
             self.progress.stop()
             self.progress.pack_forget()
 
-        for child in self.action_bar.winfo_children():
-            child.destroy()
+        self.app.clear(self.action_bar)
         self.buttons = {}
         for name, text, command, style, enabled in self.actions():
             button = self.button(self.action_bar, text, command, style)

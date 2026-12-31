@@ -323,3 +323,23 @@ def test_tidy_page_turns_on_and_off(make_app, tmp_path, monkeypatch):
     assert shown(app)[0][1] == "Every day at 9:30" and enabled(app, "stop")
     click(app, "stop")
     assert not schedules and not enabled(app, "stop")
+
+
+def leftover_timers(app):
+    """Timers whose action no longer exists. Python can reuse the name, so one may trigger a new widget's action."""
+    waiting = [app.tk.splitlist(app.tk.call("after", "info", timer)) for timer in app.tk.splitlist(app.tk.call("after", "info"))]
+    names = [app.tk.splitlist(script)[0] for script, _kind in waiting]
+    return [name for name in names if not app.tk.call("info", "commands", name)]
+
+
+def test_closed_pages_leave_no_timers_behind(make_app, tmp_path):
+    app = make_app("en", tmp_path)
+    for _language in range(2):
+        for key in app.pages:
+            app.show(key)
+            wait(app)
+            app.update()
+            assert leftover_timers(app) == []
+        app.switch_language()
+        wait(app)
+        assert leftover_timers(app) == []
