@@ -352,9 +352,10 @@ flowchart LR
 
 ### Releases
 
-Pushing a version tag such as `v1.3.0` makes GitHub build the app and its
-installer, install it, use every tool, update it and uninstall it. Both files are
-attached to the release only if all of that worked.
+To release a new version, raise the number in `pyproject.toml` and
+`src/autotoolkit/__init__.py`, and merge that into `main`. GitHub then builds the
+app and its installer, installs it, uses every tool, updates it and uninstalls
+it. If all of that worked, it creates the release with both files attached.
 
 ## Use it in your own code
 
