@@ -320,9 +320,13 @@ class OrganizePage(Page):
 
     def preview(self, message: Optional[tuple] = None, notes: Optional[List[str]] = None) -> None:
         """List what would move. message replaces the usual summary."""
-        from ..commands.file_organizer import plan_moves
+        from ..commands.file_organizer import is_project, plan_moves
 
         if not self.app.folder or self.app.busy:
+            return
+        if is_project(self.app.folder):
+            self.plan, self.message = [], message or ("organize_project", {})
+            self.update()
             return
         days = None
         if self.use_age.get():

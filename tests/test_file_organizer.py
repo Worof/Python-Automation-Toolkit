@@ -1,7 +1,9 @@
 
 import json
 import os
+import re
 import time
+from pathlib import Path
 
 import pytest
 
@@ -11,7 +13,7 @@ from autotoolkit.commands.file_organizer import (
     load_configuration,
     organize,
 )
-from autotoolkit.default_config import DEFAULT_EXTENSION_MAP
+from autotoolkit.default_config import DEFAULT_EXTENSION_MAP, SENSITIVE_EXTENSIONS
 
 from .helpers import files
 
@@ -277,3 +279,47 @@ def test_refuses_home_and_system_folders(tmp_path, monkeypatch):
         for command in ("organize", "rename"):
             with pytest.raises(SystemExit, match="Refusing"):
                 main([command, folder])
+
+
+def test_every_type_has_one_folder_and_a_clean_name():
+    every = [extension for extensions in DEFAULT_EXTENSION_MAP.values() for extension in extensions]
+    assert len(every) == len(set(every))
+    assert all(re.fullmatch(r"\.[a-z0-9]+", extension) for extension in every)
+    assert not set(every) & set(SENSITIVE_EXTENSIONS)
+    # Moving these breaks shortcuts, programs or Outlook.
+    assert not set(every) & {".lnk", ".url", ".dll", ".sys", ".ini", ".pst", ".ost"}
+
+
+def test_readme_lists_the_real_file_types():
+    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+    for folder, extensions in DEFAULT_EXTENSION_MAP.items():
+        assert f"| {folder} | {', '.join(e[1:] for e in extensions)} |" in readme
+
+
+@pytest.mark.parametrize(
+    "name, folder",
+    [
+        ("script.py", "Code"),
+        ("notebook.IPYNB", "Code"),
+        ("budget.xlsx", "Spreadsheets"),
+        ("pitch.pptx", "Presentations"),
+        ("logo.psd", "Design"),
+        ("part.step", "3D and CAD"),
+        ("IMG_1.HEIC", "Images"),
+        ("backup.tar.gz", "Archives"),
+    ],
+)
+def test_common_files_from_different_jobs(tmp_path, name, folder):
+    (tmp_path / name).write_text("1")
+    main(["organize", str(tmp_path)])
+    assert files(tmp_path) == {f"{folder}/{name}": "1"}
+
+
+def test_coding_projects_are_refused_but_can_still_be_undone(tmp_path):
+    (tmp_path / "app.py").write_text("1")
+    main(["organize", str(tmp_path)])
+    (tmp_path / ".git").mkdir()
+    main(["organize", str(tmp_path), "--undo"])
+    with pytest.raises(SystemExit, match="coding project"):
+        main(["organize", str(tmp_path)])
+    assert files(tmp_path) == {"app.py": "1"}

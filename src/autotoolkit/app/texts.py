@@ -35,6 +35,7 @@ ENGLISH = {
     "sensitive": "Stays: looks private",
     "organize_ready": "{count} files ready to move. Staying put: {skipped}.",
     "organize_none": "Nothing to organize here.",
+    "organize_project": "This is a coding project. Sorting its files would break it, so choose another folder.",
     "organize_done": "Moved {count} files.",
     "organize_partly": "Moved {count} files. {failed} could not be moved.",
     # Rename
@@ -146,6 +147,7 @@ ARABIC = {
     "sensitive": "يبقى: يبدو ملفًا خاصًا",
     "organize_ready": "جاهز للنقل: {count}. سيبقى مكانه: {skipped}.",
     "organize_none": "لا يوجد ما يحتاج إلى ترتيب هنا.",
+    "organize_project": "هذا مجلد مشروع برمجي. ترتيب ملفاته سيعطّله، لذلك اختر مجلدًا آخر.",
     "organize_done": "عدد الملفات المنقولة: {count}.",
     "organize_partly": "عدد الملفات المنقولة: {count}. تعذّر نقل: {failed}.",
     "rename": "إعادة تسمية",
@@ -228,4 +230,11 @@ ARABIC_FOLDERS = {
     "Music": "موسيقى",
     "Spreadsheets": "جداول بيانات",
     "Applications": "برامج",
+    "Presentations": "عروض تقديمية",
+    "Ebooks": "كتب إلكترونية",
+    "Design": "تصميم",
+    "3D and CAD": "ملفات ثلاثية الأبعاد وهندسية",
+    "Fonts": "خطوط",
+    "Data": "بيانات",
+    "Contacts and Calendar": "جهات اتصال وتقويم",
 }
