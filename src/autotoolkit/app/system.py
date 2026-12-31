@@ -56,10 +56,6 @@ def open_folder(path: str) -> None:
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
 
 
-def unused_path(path: str) -> str:
-    """Return path, or 'name (2).ext' and so on if it's taken."""
-    stem, extension = os.path.splitext(path)
-    candidate, number = path, 2
-    while os.path.lexists(candidate):
-        candidate, number = f"{stem} ({number}){extension}", number + 1
-    return candidate
+def open_file(path: str) -> None:
+    """Open a file in its usual program."""
+    open_folder(path)  # every system uses the same call for both

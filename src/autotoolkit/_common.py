@@ -108,3 +108,12 @@ def atomic_path(path: str) -> Iterator[str]:
         if os.path.exists(temporary):
             os.remove(temporary)
         raise
+
+
+def unused_path(path: str) -> str:
+    """Return path, or 'name (2).ext' and so on if it's taken."""
+    stem, extension = os.path.splitext(path)
+    candidate, number = path, 2
+    while os.path.lexists(candidate):
+        candidate, number = f"{stem} ({number}){extension}", number + 1
+    return candidate

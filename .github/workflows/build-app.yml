@@ -15,7 +15,8 @@ jobs:
     env:
       APP_OPTIONS: >-
         --noconfirm --windowed --name AutoToolkit --icon build/icon.ico
-        --collect-data customtkinter
+        --collect-data customtkinter --collect-submodules winrt --collect-binaries winrt
+        --collect-all pypdfium2 --collect-all pypdfium2_raw
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

@@ -3,8 +3,8 @@ import string
 
 import pytest
 
-from autotoolkit.app.texts import ARABIC_FOLDERS, TEXTS
-from autotoolkit.default_config import DEFAULT_EXTENSION_MAP
+from autotoolkit.app.texts import TEXTS
+from autotoolkit.default_config import ARABIC_FOLDERS, DEFAULT_EXTENSION_MAP
 
 from .helpers import files
 
@@ -27,8 +27,10 @@ def make_app():
         return app
 
     yield make
+    crashed = [app.page.key for app in apps if app.crashed]
     for app in apps:
         app.destroy()
+    assert not crashed
 
 
 def wait(app):
@@ -63,12 +65,14 @@ def test_every_text_is_translated_with_the_same_blanks():
 
 def test_every_command_has_a_page():
     pytest.importorskip("customtkinter")
+    from autotoolkit.app.icons import ICONS
     from autotoolkit.app.pages import PAGES
-    from autotoolkit.app.window import GROUPS
     from autotoolkit.cli import SUBCOMMANDS
 
     assert len(PAGES) == len(SUBCOMMANDS) - 1  # all but "app" itself
-    assert [key for _, keys in GROUPS for key in keys] == list(PAGES)
+    assert set(ICONS) == set(PAGES)
+    for key in PAGES:
+        assert {key, f"{key}_hint"} <= set(TEXTS["en"])
 
 
 @pytest.mark.parametrize("language", ["en", "ar"])
@@ -162,7 +166,7 @@ def test_rename_treats_text_literally(make_app, tmp_path):
 
 @pytest.mark.parametrize("answer", [False, True])
 def test_duplicates_asks_then_uses_the_recycle_bin(make_app, tmp_path, monkeypatch, answer):
-    from autotoolkit.app import pages
+    from autotoolkit.app.pages import files as pages
 
     recycled = []
 
@@ -251,3 +255,71 @@ def test_organize_page_explains_coding_projects(make_app, tmp_path):
     app = make_app("en", tmp_path)
     assert not enabled(app, "go")
     assert "coding project" in app.page.status.cget("text")
+
+
+def test_disk_space_lists_folders_and_files(make_app, tmp_path):
+    (tmp_path / "big").mkdir()
+    (tmp_path / "big" / "film.mp4").write_bytes(b"x" * 5000)
+    app = make_app("en", tmp_path)
+    app.show("disk")
+    wait(app)
+    assert {(row[0], row[1]) for row in shown(app)} == {("big", "Folder"), (os.path.join("big", "film.mp4"), "File")}
+
+
+def test_pdf_page_reorders_before_merging(make_app, tmp_path):
+    pypdf = pytest.importorskip("pypdf")
+    paths = []
+    for name, width in (("one", 100), ("two", 200)):
+        writer = pypdf.PdfWriter()
+        writer.add_blank_page(width, 50)
+        writer.write(tmp_path / f"{name}.pdf")
+        paths.append(str(tmp_path / f"{name}.pdf"))
+    app = make_app("en")
+    app.show("pdf")
+    app.page.add(paths)
+    wait(app)
+    app.update()
+    app.page.table.selection_set(app.page.table.get_children()[1])
+    click(app, "up")
+    click(app, "go")
+    merged = pypdf.PdfReader(str(tmp_path / "merged.pdf"))
+    assert [int(page.mediabox.width) for page in merged.pages] == [200, 100]
+
+
+def test_find_page_opens_the_file_you_double_click(make_app, tmp_path, monkeypatch):
+    from autotoolkit.app.pages import files as pages
+
+    opened = []
+    monkeypatch.setattr(pages, "open_file", opened.append)
+    (tmp_path / "a.txt").write_text("hello world")
+    app = make_app("en", tmp_path)
+    app.show("find_text")
+    app.page.words.set("WORLD")
+    click(app, "go")
+    app.page.open_row(0)
+    assert opened == [os.path.join(app.folder, "a.txt")]
+
+
+def test_tidy_page_turns_on_and_off(make_app, tmp_path, monkeypatch):
+    from autotoolkit.commands import auto_tidy
+
+    schedules = []
+    monkeypatch.setattr(auto_tidy, "list_schedules", lambda: list(schedules))
+    monkeypatch.setattr(
+        auto_tidy,
+        "start",
+        lambda folder, every, time, days, language: schedules.append(
+            {"folder": folder, "every": every, "time": time, "days": days}
+        ),
+    )
+    monkeypatch.setattr(auto_tidy, "stop", lambda folder: schedules.clear())
+    app = make_app("en", tmp_path)
+    app.show("tidy")
+    app.page.time.set("25:00")
+    click(app, "go")
+    assert not schedules and app.page.message[0] == "bad_time"
+    app.page.time.set("9:30")
+    click(app, "go")
+    assert shown(app)[0][1] == "Every day at 9:30" and enabled(app, "stop")
+    click(app, "stop")
+    assert not schedules and not enabled(app, "stop")

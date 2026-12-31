@@ -31,13 +31,6 @@ SIDEBAR = ("#172341", "#0C1019")
 SIDEBAR_ACTIVE = ("#2B3C68", "#222B3F")
 SIDEBAR_TEXT = "#D5DCEC"
 
-GROUPS = [
-    ("group_files", ["organize", "rename", "duplicates", "disk"]),
-    ("group_convert", ["images", "audio"]),
-    ("group_network", ["ports", "web"]),
-]
-
-
 class App(ctk.CTk):
     def __init__(self, language: str = "en", folder: Optional[str] = None) -> None:
         super().__init__(fg_color=BACKGROUND)
@@ -46,13 +39,14 @@ class App(ctk.CTk):
         self.language = language
         self.folder: Optional[str] = None
         self.busy = False
+        self.crashed = False
         # Python frees unused objects on whichever thread is running. If that is the
         # worker, freeing old widgets makes it wait for the window, a second at a
         # time. So switch that off and do it on this thread instead (see tidy).
         gc.disable()
         self.results: queue.Queue = queue.Queue()
         self.title("Auto Toolkit")
-        self.geometry("1040x700")
+        self.geometry("1080x740")
         self.minsize(900, 600)
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.logo = ImageTk.PhotoImage(draw_logo(64), master=self)
@@ -134,7 +128,7 @@ class App(ctk.CTk):
             child.destroy()
         self.style_table()
 
-        sidebar = ctk.CTkFrame(self, width=216, corner_radius=0, fg_color=SIDEBAR)
+        sidebar = ctk.CTkFrame(self, width=236, corner_radius=0, fg_color=SIDEBAR)
         sidebar.pack(side=self.start, fill="y")
         sidebar.pack_propagate(False)
 
@@ -146,20 +140,30 @@ class App(ctk.CTk):
             side=self.start, padx=10
         )
 
+        # Scrolls when the window is too short for every tool.
+        menu = ctk.CTkScrollableFrame(
+            sidebar,
+            fg_color=SIDEBAR,
+            corner_radius=0,
+            scrollbar_button_color=SIDEBAR_ACTIVE,
+            scrollbar_button_hover_color="#3A4B75",
+        )
         self.nav = {}
-        for group, keys in GROUPS:
+        from .pages import GROUPS
+
+        for group, pages in GROUPS:
             ctk.CTkLabel(
-                sidebar, text=self.text(group), font=self.font(12), text_color="#93A0BD", anchor=self.anchor, height=20
-            ).pack(fill="x", padx=22, pady=(12, 2))
-            for key in keys:
+                menu, text=self.text(group), font=self.font(12), text_color="#93A0BD", anchor=self.anchor, height=20
+            ).pack(fill="x", padx=12, pady=(8, 1))
+            for key in (page.key for page in pages):
                 image = ctk.CTkImage(draw_icon(key, 80, SIDEBAR_TEXT), size=(20, 20))
                 button = ctk.CTkButton(
-                    sidebar,
+                    menu,
                     text=self.text(key),
                     image=image,
                     compound=self.start,
                     anchor=self.anchor,
-                    height=38,
+                    height=33,
                     corner_radius=8,
                     font=self.font(14),
                     text_color=SIDEBAR_TEXT,
@@ -168,7 +172,7 @@ class App(ctk.CTk):
                     hover_color=SIDEBAR_ACTIVE,
                     command=lambda key=key: self.show(key),
                 )
-                button.pack(fill="x", padx=12, pady=1)
+                button.pack(fill="x", padx=2, pady=1)
                 self.nav[key] = button
 
         self.switch_button = ctk.CTkButton(
@@ -185,7 +189,8 @@ class App(ctk.CTk):
             border_color="#3A4B75",
             command=self.switch_language,
         )
-        self.switch_button.pack(side="bottom", fill="x", padx=16, pady=16)
+        self.switch_button.pack(side="bottom", fill="x", padx=16, pady=14)
+        menu.pack(fill="both", expand=True, padx=(4, 0))
 
         self.content = ctk.CTkFrame(self, fg_color="transparent")
         self.content.pack(side=self.start, fill="both", expand=True, padx=28, pady=22)
@@ -262,6 +267,14 @@ class App(ctk.CTk):
     def destroy(self) -> None:
         super().destroy()
         gc.enable()
+
+    def report_callback_exception(self, kind, error, trace) -> None:
+        """An unexpected mistake in our own code: say so instead of failing silently."""
+        self.crashed = True
+        super().report_callback_exception(kind, error, trace)
+        self.page.message = ("error", {"error": f"{kind.__name__}: {error}"})
+        if self.page.status.winfo_exists():
+            self.page.status.configure(text=self.text(*self.page.message[:1], **self.page.message[1]))
 
     def close(self) -> None:
         if not self.busy:  # never quit halfway through moving files

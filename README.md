@@ -4,9 +4,9 @@
 [![Latest release](https://img.shields.io/github/v/release/Worof/Python-Automation-Toolkit?include_prereleases)](https://github.com/Worof/Python-Automation-Toolkit/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Eight everyday tools in one desktop app: tidy a folder, rename files, find
-duplicates, see what's using space, resize images and more. Free, in English and
-Arabic, and your files never leave your computer.
+Sixteen everyday tools in one desktop app: tidy folders, back up and search
+files, convert images, work with PDFs, merge spreadsheets and more. Free, in
+English and Arabic, and your files never leave your computer.
 
 **[⬇ Download for Windows](https://github.com/Worof/Python-Automation-Toolkit/releases/latest/download/AutoToolkit-Setup.exe)** (no Python or administrator password needed)
 
@@ -41,17 +41,46 @@ and run `autotoolkit app`.
 
 | Tool | What it does | Can I go back? |
 |---|---|---|
-| **Organize** | Sorts files into folders by type | Yes, **Undo** remembers the last 50 runs |
-| **Rename** | Changes many names at once: replace text, add text, or number files | Yes, **Undo** remembers the last 50 runs |
-| **Duplicates** | Finds identical files, also in subfolders, and removes the extras | Yes, from the Recycle Bin |
-| **Disk space** | Lists the largest folders and files | Changes nothing |
-| **Resize images** | Makes smaller copies in a new folder | Originals are not changed |
-| **PDF to audio** | Reads a PDF's text into an audio file next to it | The PDF is not changed |
-| **Port check** | Lists open ports on a computer you own or may test | Changes nothing |
-| **Web request** | Sends a request to a web address and shows the answer | No |
+| **Files** | | |
+| Organize | Sorts files into folders by type | Yes, **Undo** remembers the last 50 runs |
+| Auto-tidy | Runs Organize every day or week, even when the app is closed | Yes, with **Undo** in Organize |
+| Rename | Changes many names at once: replace text, add text, or number files | Yes, **Undo** remembers the last 50 runs |
+| Duplicates | Finds identical files, also in subfolders, and removes the extras | Yes, from the Recycle Bin |
+| Disk space | Lists the largest folders and files | Changes nothing |
+| Backup | Copies new and changed files to a USB drive or another folder | Never deletes, and keeps older versions |
+| Find in files | Searches inside PDF, Word, PowerPoint, Excel and text files | Changes nothing |
+| **Images** | | |
+| Convert images | Changes images to JPG, PNG or WebP, including iPhone HEIC, or joins them into one PDF | Originals are not changed |
+| Resize images | Makes smaller copies in a new folder | Originals are not changed |
+| Logo and compress | Adds your logo to every image and shrinks the files | Originals are not changed |
+| Text from images | Copies the text out of photos, screenshots and scanned PDFs | Changes nothing |
+| **Documents** | | |
+| PDF tools | Merges, splits, reorders and rotates PDFs | Originals are not changed |
+| Merge tables | Combines all Excel and CSV files in a folder into one table | Originals are not changed |
+| PDF to audio | Reads a PDF's text into an audio file next to it | The PDF is not changed |
+| **Advanced** | | |
+| Port check | Lists open ports on a computer you own or may test | Changes nothing |
+| Web request | Sends a request to a web address and shows the answer | No |
 
 Only **Web request**, and **Port check** when it checks another computer, use a
 network. Everything else works offline.
+
+### Good to know
+
+- **Auto-tidy** leaves files changed in the last 7 days alone unless you choose
+  another number. If the computer is off at the set time, Windows runs it the
+  next time it can. The no-install `AutoToolkit.exe` must stay where it is for
+  this to work, so the installed app is the better choice.
+- **Backup** checks first and shows what's new or changed. When a file has
+  changed, the earlier copy moves to a "Previous versions" folder.
+- **Text from images** uses the text recognition built into Windows. To read
+  Arabic, add Arabic in **Settings > Time & language > Language & region**.
+  Always check the result, above all for numbers.
+- **Merge tables** matches columns by their headings, in any order, and adds a
+  column that says which file each row came from. Old `.xls` files need saving as
+  `.xlsx` first.
+- **Find in files** ignores capitals and Arabic vowel marks, and treats أ and ا as
+  the same letter. It can't see text inside scanned pages.
 
 ### Tidy a folder
 
@@ -115,14 +144,15 @@ You need Python 3.9 or newer.
 pip install git+https://github.com/Worof/Python-Automation-Toolkit.git
 ```
 
-To include the desktop app, `resize-images` and `pdf2audio`:
+To include everything else (the app, images, PDFs, spreadsheets and audio):
 
 ```bash
 pip install "auto-toolkit-cli[all] @ git+https://github.com/Worof/Python-Automation-Toolkit.git"
 ```
 
 `pdf2audio` also needs [ffmpeg](https://ffmpeg.org/) for every format except
-`.wav`, and a speech engine on Linux (`espeak-ng`).
+`.wav`, and a speech engine on Linux (`espeak-ng`). On Mac and Linux, `read-text`
+needs [Tesseract](https://tesseract-ocr.github.io/), and `tidy` needs cron.
 
 ### Commands
 
@@ -130,9 +160,17 @@ pip install "auto-toolkit-cli[all] @ git+https://github.com/Worof/Python-Automat
 |---|---|---|
 | `app` | Opens the desktop app | |
 | `organize` | Sorts files into folders by type, name or age | Yes |
+| `tidy` | Runs `organize` every day or week | Yes, with `organize --undo` |
+| `backup` | Copies new and changed files to another folder | Keeps older versions |
+| `find` | Searches inside documents | Changes nothing |
 | `rename` | Renames many files by pattern, prefix, suffix or number | Yes |
 | `duplicates` | Finds identical files, and can delete the extras | **No** |
 | `disk-usage` | Shows the largest folders and files | Changes nothing |
+| `convert-images` | Changes image types, or joins images into a PDF | Originals are kept |
+| `watermark` | Adds a logo to images and compresses them | Originals are kept |
+| `read-text` | Copies text out of an image or scanned PDF | Changes nothing |
+| `pdf` | Merges, splits, reorders or rotates PDFs | Originals are kept |
+| `merge-tables` | Combines Excel and CSV files | Originals are kept |
 | `resize-images` | Makes smaller copies of images | Originals are kept |
 | `pdf2audio` | Reads a PDF's text into an audio file | Original is kept |
 | `portscan` | Lists open ports on a computer you're allowed to test | Changes nothing |
@@ -174,6 +212,29 @@ autotoolkit rename ~/Photos --sequence-start 1      # beach.jpg -> beach_001.jpg
 autotoolkit duplicates ~/Pictures                      # list them
 autotoolkit duplicates ~/Pictures --delete --dry-run   # show what would be deleted
 autotoolkit duplicates ~/Pictures --delete             # permanent
+```
+
+**PDFs, images and spreadsheets**
+
+```bash
+autotoolkit pdf merge cover.pdf report.pdf --output full.pdf
+autotoolkit pdf pages full.pdf 3,1,5-7 --output short.pdf
+autotoolkit pdf rotate full.pdf --angle 90 --pages 2
+autotoolkit pdf split full.pdf
+autotoolkit convert-images ~/Photos --to jpg
+autotoolkit watermark ~/Photos --logo logo.png --position bottom-right
+autotoolkit read-text receipt.jpg --language ar
+autotoolkit merge-tables ~/Reports
+```
+
+**Backup, search and automatic runs**
+
+```bash
+autotoolkit backup ~/Documents /media/usb --dry-run
+autotoolkit find "invoice 2750" ~/Documents
+autotoolkit tidy ~/Downloads --every week --time 18:00
+autotoolkit tidy --list
+autotoolkit tidy ~/Downloads --stop
 ```
 
 **Everything else**
@@ -225,8 +286,8 @@ autotoolkit organize ~/Desktop --config rules.json --dry-run
 - **Duplicates are compared byte by byte** again right before removal, and the app
   moves them to the Recycle Bin. The `duplicates --delete` command is permanent.
   Empty files, symlinks, hard links and `.git` folders are ignored.
-- **No half-written files.** Images, audio and scan results only appear once
-  complete.
+- **No half-written files.** New files only appear once complete.
+- **Automatic runs never delete.** Auto-tidy only moves files, and you can undo it.
 
 The undo history is a hidden file in the folder itself
 (`.autotoolkit_organize.json` or `.autotoolkit_rename.json`). Deleting it only
@@ -247,7 +308,8 @@ flowchart TD
     app --> others
     cli --> organizer["file_organizer.py"]
     cli --> renamer["bulk_renamer.py"]
-    cli --> others["Six other commands"]
+    cli --> others["The other commands"]
+    scheduler(["Windows Task Scheduler"]) -->|Auto-tidy| organizer
     organizer --> rules["rules.py<br/>where does a file belong?"]
     organizer --> history["history.py<br/>undo history"]
     renamer --> history
@@ -274,7 +336,7 @@ flowchart LR
 | File or folder | Responsibility |
 |---|---|
 | `src/autotoolkit/app/window.py` | The window: side menu, language, and running slow work on a second thread so it never freezes |
-| `src/autotoolkit/app/pages.py` | One page per tool. Each collects options, calls a command and shows the result |
+| `src/autotoolkit/app/pages/` | One page per tool, grouped as in the side menu. Each collects options, calls a command and shows the result |
 | `src/autotoolkit/app/texts.py` | Everything the app says, in English and Arabic |
 | `src/autotoolkit/app/icons.py` | Icons, drawn in code |
 | `src/autotoolkit/app/selftest.py` | Uses every tool through the real window, to test the finished app |

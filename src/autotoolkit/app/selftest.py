@@ -10,8 +10,9 @@ import time
 import traceback
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
+from ..commands import auto_tidy
 from .system import known_folder
 from .window import App
 
@@ -57,8 +58,88 @@ def click(app: App, name: str) -> None:
     wait(app)
 
 
+def _new_tools(app: App, folder: Path) -> None:
+    work = folder / "work"
+    work.mkdir()
+    Image.new("RGB", (300, 200), "white").save(work / "a.png")
+    (work / "one.csv").write_text("Name,Phone\nMona,0100\n", encoding="utf-8")
+    (work / "two.csv").write_text("Phone,Name\n0111,Omar\n", encoding="utf-8")
+    app.set_folder(str(work))
+    wait(app)
+
+    app.show("convert")
+    click(app, "go")
+    _expect(app, app.page.made == ["a.jpg"], "convert images")
+    app.page.target = "pdf"
+    click(app, "go")
+    _expect(app, app.page.made == ["images.pdf"], "images to PDF")
+
+    app.show("watermark")
+    app.page.logo = str(work / "a.png")
+    (work / "b.jpg").write_bytes((Path(app.pages["convert"].output(), "a.jpg")).read_bytes())
+    click(app, "go")
+    _expect(app, app.page.made == ["b.jpg"], "logo and compress")
+
+    app.show("tables")
+    wait(app)
+    click(app, "go")
+    _expect(app, app.page.message[0] == "tables_done" and os.path.getsize(app.page.saved) > 0, "merge tables")
+
+    app.show("find_text")
+    app.page.words.set("mona")
+    click(app, "go")
+    # In one.csv and in the merged workbook.
+    _expect(app, len(app.page.matches) == 2, "find in files")
+
+    app.show("backup")
+    with tempfile.TemporaryDirectory() as drive:
+        app.page.set_destination(drive)
+        click(app, "check")
+        click(app, "go")
+        _expect(app, Path(drive, "work", "one.csv").exists(), "backup")
+
+    pdf = Path(app.pages["convert"].output(), "images.pdf")
+    app.show("pdf")
+    app.page.add([str(pdf), str(pdf)])
+    wait(app)
+    app.update()
+    click(app, "go")
+    _expect(app, app.page.saved is not None and app.page.saved.endswith("merged.pdf"), "merge PDFs")
+    for job, pages in (("split", ""), ("pages", "1, 1"), ("rotate", "")):
+        app.page.set_job(job)
+        app.page.add([str(pdf.parent / "merged.pdf")])
+        wait(app)
+        app.update()
+        app.page.pages.set(pages)
+        click(app, "go")
+        _expect(app, app.page.saved is not None, f"PDF: {job}")
+
+    _read_text(app, work)
+    if os.name == "nt":
+        app.show("tidy")
+        click(app, "go")
+        _expect(app, app.page.message[0] == "tidy_on", "turn on auto-tidy")
+        click(app, "stop")
+        _expect(app, app.page.message[0] == "tidy_off", "turn off auto-tidy")
+        _expect(app, not any(s["folder"] == str(work) for s in auto_tidy.list_schedules()), "forget the schedule")
+
+
+def _read_text(app: App, folder: Path) -> None:
+    picture = Image.new("RGB", (900, 200), "white")
+    ImageDraw.Draw(picture).text((40, 50), "Invoice total 2750", fill="black", font=ImageFont.load_default(72))
+    picture.save(folder / "scan.png")
+    app.show("read_text")
+    app.page.text_language = "en"
+    app.page.set_source(str(folder / "scan.png"))
+    click(app, "go")
+    error = str(app.page.message[1].get("error", ""))
+    if "Add English" in error or "Tesseract is needed" in error:
+        return  # this computer has no text recognition, and the app says so
+    _expect(app, "2750" in app.page.found, f"text from images, found {app.page.found!r}")
+
+
 def _expect(app: App, condition: bool, step: str) -> None:
-    if not condition:
+    if not condition or app.crashed:
         key, values = app.page.message
         raise SystemExit(f"self-test failed: {step} [{key} {values} {app.page.notes}]")
 
@@ -80,6 +161,7 @@ def _run() -> None:
         app = App(language)
         with tempfile.TemporaryDirectory() as folder:
             _files(app, Path(folder))
+        _expect(app, True, "no unexpected errors")
         app.destroy()
     if os.name == "nt" and not os.path.isdir(known_folder("Desktop")):
         raise SystemExit("self-test failed: find the Desktop")
@@ -129,6 +211,8 @@ def _files(app: App, folder: Path) -> None:
     click(app, "go")
     _expect(app, app.page.message[0] == "audio_done", "PDF to audio")
     _expect(app, os.path.getsize(app.page.saved[-1]) > 1000, "audio has sound in it")
+
+    _new_tools(app, folder)
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Answer)
     threading.Thread(target=server.serve_forever, daemon=True).start()

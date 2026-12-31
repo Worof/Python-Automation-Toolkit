@@ -1,7 +1,7 @@
 """Desktop app: every autotoolkit command in one window.
 
     window.py   the frame around everything: sidebar, language, background work
-    pages.py    one page per tool, each a thin layer over autotoolkit.commands
+    pages/      one page per tool, each a thin layer over autotoolkit.commands
     texts.py    English and Arabic wording
     icons.py    icons, drawn in code
     system.py   Desktop location, language, opening folders
@@ -20,6 +20,10 @@ def build_parser(prog: Optional[str] = None) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=prog, description="Open the desktop app.")
     parser.add_argument("folder", nargs="?", help="Folder to open straight away")
     parser.add_argument("--language", choices=("ar", "en"), help="Default: your computer's language")
+    # Used by the computer's scheduler and by the uninstaller, not by people.
+    parser.add_argument("--tidy", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--older-than", type=int, default=7, help=argparse.SUPPRESS)
+    parser.add_argument("--stop-auto-tidy", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--self-test", action="store_true", help=argparse.SUPPRESS)
     return parser
 
@@ -32,6 +36,15 @@ def main(argv: Optional[List[str]] = None, prog: Optional[str] = None) -> None:
         sys.stdout = open(os.devnull, "w", encoding="utf-8")
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+    if args.tidy or args.stop_auto_tidy:  # no window needed
+        from ..commands import auto_tidy
+
+        if args.stop_auto_tidy:
+            auto_tidy.stop_all()
+        elif args.folder:
+            auto_tidy.tidy_now(args.folder, args.older_than, args.language or "en")
+        return
 
     try:
         import tkinter as tk

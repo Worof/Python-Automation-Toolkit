@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.0 — 2026-12-31
+
+### Added
+- Eight tools, in the app and on the command line: auto-tidy, backup, find in
+  files, convert images, logo and compress, text from images, PDF tools and merge
+  tables
+- The side menu groups tools into Files, Images, Documents and Advanced
+
+### Changed
+- Port check and Web request are under Advanced
+- Uninstalling also turns off auto-tidy
+- An unexpected error in the app is shown in the window instead of being hidden
+
 ## 1.4.0 — 2026-12-31
 
 ### Added
