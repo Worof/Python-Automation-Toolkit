@@ -8,7 +8,7 @@ Eight everyday tools in one desktop app: tidy a folder, rename files, find
 duplicates, see what's using space, resize images and more. Free, in English and
 Arabic, and your files never leave your computer.
 
-**[⬇ Download for Windows](https://github.com/Worof/Python-Automation-Toolkit/releases/download/v1.3.0/AutoToolkit-Setup.exe)** (no Python or administrator password needed)
+**[⬇ Download for Windows](https://github.com/Worof/Python-Automation-Toolkit/releases/latest/download/AutoToolkit-Setup.exe)** (no Python or administrator password needed)
 
 Prefer typing commands? Every tool also works from the [command line](#command-line).
 
@@ -73,17 +73,25 @@ including the names of the folders the app creates.
 
 | Folder | File types |
 |---|---|
-| Images | png, jpg, jpeg, gif, tif, tiff, bmp, webp, svg |
-| Videos | mp4, mov, wmv, flv, mkv, avi, webm |
-| Documents | pdf, doc, docx, html, htm, odt, xls, xlsx, ods, ppt, pptx, txt, md |
-| Archives | zip, rar, tar, 7z, gz |
-| Code | py, js, ts, c, h, cpp, java, go, rs, sh |
-| Music | mp3, wav, flac, ogg, m4a |
-| Spreadsheets | csv, tsv |
-| Applications | exe, msi, dmg, apk |
+| Images | png, jpg, jpeg, jfif, gif, tif, tiff, bmp, webp, svg, heic, heif, avif, ico, jp2, jxl, tga, raw, cr2, cr3, nef, arw, dng, orf, rw2, raf |
+| Videos | mp4, mov, wmv, flv, mkv, avi, webm, m4v, mpg, mpeg, 3gp, mts, m2ts, vob, ogv, srt, vtt, ass |
+| Music | mp3, wav, flac, ogg, m4a, aac, wma, opus, aiff, aif, amr, mid, midi, m4b, m3u, m3u8 |
+| Documents | pdf, doc, docx, docm, dot, dotx, html, htm, mhtml, odt, rtf, txt, md, pages, tex, xps, djvu, wpd, eml, msg |
+| Spreadsheets | xls, xlsx, xlsm, xlsb, xltx, ods, csv, tsv, numbers |
+| Presentations | ppt, pptx, pptm, pps, ppsx, potx, odp |
+| Ebooks | epub, mobi, azw, azw3, fb2, cbz, cbr |
+| Design | psd, psb, ai, eps, indd, idml, xd, fig, sketch, xcf, afdesign, afphoto, afpub, cdr, kra, prproj, aep, drp, mogrt |
+| 3D and CAD | stl, obj, fbx, 3mf, gltf, glb, blend, dae, step, stp, iges, igs, dwg, dxf, skp, f3d, sldprt, sldasm, ipt, iam, rvt, ifc |
+| Fonts | ttf, otf, ttc, woff, woff2 |
+| Archives | zip, rar, tar, 7z, gz, tgz, bz2, tbz2, xz, txz, zst, cab, iso, img, vhd, vhdx |
+| Code | py, pyw, ipynb, js, mjs, cjs, jsx, ts, tsx, css, scss, sass, less, vue, svelte, php, c, h, cpp, cc, cxx, hpp, cs, vb, java, kt, kts, scala, groovy, go, rs, rb, pl, lua, r, jl, swift, m, dart, ex, exs, erl, hs, clj, asm, sol, sh, bash, zsh, bat, cmd, ps1, vbs, ahk |
+| Data | json, jsonl, xml, yaml, yml, toml, sql, db, sqlite, sqlite3, mdb, accdb, parquet, log, geojson, kml, kmz, gpx |
+| Contacts and Calendar | vcf, ics |
+| Applications | exe, msi, msix, appx, dmg, pkg, deb, rpm, appimage, apk, xapk, ipa, jar |
 
 Anything else stays put, including shortcuts, existing folders and everything
-inside them.
+inside them. The app won't sort the top folder of a coding project (one with a
+`.git` folder), because its files need to stay together.
 
 ### If something doesn't work
 
@@ -210,8 +218,7 @@ autotoolkit organize ~/Desktop --config rules.json --dry-run
   `organize --interactive` and `--overwrite` can replace a file, when you say so.
 - **Every run is recorded before the first file moves** by `organize` and the
   app, so even a power cut can be undone.
-- **Private files stay put.** Keys and secrets (`.key`, `.pem`, `.env`, `.pfx`,
-  `.p12`) only move if you confirm each one with `--interactive`.
+- **Private files stay put.** Keys and secrets (`.key`, `.pem`, `.env`, `.pfx`, `.p12`, `.ppk`, `.gpg`, `.pgp`, `.jks`, `.keystore`, `.kdbx`, `.ovpn`) only move if you confirm each one with `--interactive`.
 - **Important places are off limits.** `organize` and `rename` refuse system
   folders, whole drives and your home folder itself, and leave system files and
   unfinished downloads alone.
@@ -285,8 +292,7 @@ flowchart LR
 
 Pushing a version tag such as `v1.3.0` makes GitHub build the app and its
 installer, install it, use every tool, update it and uninstall it. Both files are
-attached to the release only if all of that worked. Update the download link at
-the top of this page at the same time.
+attached to the release only if all of that worked.
 
 ## Use it in your own code
 

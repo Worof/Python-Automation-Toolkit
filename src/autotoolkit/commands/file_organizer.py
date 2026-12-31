@@ -16,6 +16,7 @@ from typing import Callable, List, Optional
 from .. import history
 from .._common import (
     ORGANIZE_LOG,
+    REPOSITORY_FOLDERS,
     is_off_limits,
     require_directory,
     require_safe_directory,
@@ -67,6 +68,11 @@ def load_configuration(config_path: Optional[str]) -> Config:
 
 def is_sensitive_file(filename: str) -> bool:
     return filename.lower().endswith(tuple(SENSITIVE_EXTENSIONS))
+
+
+def is_project(directory: str) -> bool:
+    """True for the top folder of a coding project, whose files must stay together."""
+    return any(os.path.exists(os.path.join(directory, name)) for name in REPOSITORY_FOLDERS)
 
 
 def plan_moves(
@@ -285,6 +291,8 @@ def main(argv: Optional[List[str]] = None, prog: Optional[str] = None) -> None:
         return
 
     require_safe_directory(args.directory)
+    if is_project(args.directory):
+        raise SystemExit(f"Refusing to organize {args.directory}: it is a coding project, and sorting its files would break it.")
     try:
         config = read_config_file(args.config) if args.config else DEFAULT_EXTENSION_MAP
     except (OSError, ValueError) as e:

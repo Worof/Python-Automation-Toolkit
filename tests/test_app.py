@@ -243,3 +243,11 @@ def test_all_tools_through_the_window(monkeypatch):
     monkeypatch.setattr(pdf_to_audio, "text_to_audio", lambda _text, path, **_kw: open(path, "wb").write(b"0" * 2000))
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
     selftest.run()
+
+
+def test_organize_page_explains_coding_projects(make_app, tmp_path):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "a.py").write_text("1")
+    app = make_app("en", tmp_path)
+    assert not enabled(app, "go")
+    assert "coding project" in app.page.status.cget("text")

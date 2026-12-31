@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0 — 2026-12-31
+
+### Added
+- Organize knows 252 file types, up from 55, with new folders for presentations,
+  ebooks, design, 3D and CAD, fonts, data, and contacts and calendar
+- More private file types stay put, such as password databases (`.kdbx`)
+- Organize refuses the top folder of a coding project
+
+### Changed
+- Excel files go to Spreadsheets and PowerPoint files to Presentations. Both used
+  to go to Documents
+
 ## 1.3.0 — 2026-12-31
 
 ### Added
