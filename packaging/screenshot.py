@@ -40,7 +40,7 @@ for language in TEXTS:
         Image.new("RGB", (3000, 2000), "teal").save(folder / "photo.jpg")
 
         app = App(language, str(folder))
-        app.geometry("1040x700+20+20")
+        app.geometry("1080x740+20+20")
         app.attributes("-topmost", True)
         settle(app, 2)
         for key in app.pages:
@@ -48,7 +48,7 @@ for language in TEXTS:
             settle(app, 0.3)
             if key == "rename":
                 app.page.values["prefix"].set("2026 ")
-            if key in ("duplicates", "images"):
+            if key in ("duplicates", "images", "convert", "watermark"):
                 app.page.go()
             settle(app, 0.7)
             x, y = app.winfo_rootx(), app.winfo_rooty()

@@ -88,6 +88,58 @@ def _web(p: _Pen) -> None:
     p.line(3, 12, 21, 12)
 
 
+def _tidy(p: _Pen) -> None:
+    p.circle(12, 12, 9)
+    p.line(12, 7, 12, 12, 15.5, 14.5)
+
+
+def _backup(p: _Pen) -> None:
+    p.box(3, 14, 21, 21)
+    p.circle(17.5, 17.5, 0.7, fill=True)
+    p.line(12, 3, 12, 10.5)
+    p.line(8.8, 7.5, 12, 10.7, 15.2, 7.5)
+
+
+def _find_text(p: _Pen) -> None:
+    p.circle(10.5, 10.5, 7)
+    p.line(15.7, 15.7, 21, 21)
+    p.line(7.5, 9, 13.5, 9)
+    p.line(7.5, 12, 11.5, 12)
+
+
+def _convert(p: _Pen) -> None:
+    p.line(4, 8, 20, 8)
+    p.line(16.5, 4.5, 20, 8, 16.5, 11.5)
+    p.line(20, 16, 4, 16)
+    p.line(7.5, 12.5, 4, 16, 7.5, 19.5)
+
+
+def _watermark(p: _Pen) -> None:
+    p.box(3, 4, 21, 20)
+    p.line(14.5, 12.5, 17.5, 15.2, 14.5, 17.9, 11.5, 15.2, 14.5, 12.5)
+    p.line(6, 8, 12, 8)
+
+
+def _read_text(p: _Pen) -> None:
+    for x, y, dx, dy in ((3, 3, 1, 1), (21, 3, -1, 1), (3, 21, 1, -1), (21, 21, -1, -1)):
+        p.line(x + 4 * dx, y, x, y, x, y + 4 * dy)
+    p.line(8, 8, 16, 8)
+    p.line(12, 8, 12, 16)
+
+
+def _pdf(p: _Pen) -> None:
+    p.line(14, 3, 5, 3, 5, 21, 19, 21, 19, 8, 14, 3, 14, 8, 19, 8)
+    p.line(8.5, 12.5, 15.5, 12.5)
+    p.line(8.5, 16.5, 15.5, 16.5)
+
+
+def _tables(p: _Pen) -> None:
+    p.box(3, 4, 21, 20)
+    p.line(3, 9.5, 21, 9.5)
+    p.line(3, 14.8, 21, 14.8)
+    p.line(10, 4, 10, 20)
+
+
 ICONS: Dict[str, Callable[[_Pen], None]] = {
     "organize": _organize,
     "rename": _rename,
@@ -97,6 +149,14 @@ ICONS: Dict[str, Callable[[_Pen], None]] = {
     "audio": _audio,
     "ports": _ports,
     "web": _web,
+    "tidy": _tidy,
+    "backup": _backup,
+    "find_text": _find_text,
+    "convert": _convert,
+    "watermark": _watermark,
+    "read_text": _read_text,
+    "pdf": _pdf,
+    "tables": _tables,
 }
 
 

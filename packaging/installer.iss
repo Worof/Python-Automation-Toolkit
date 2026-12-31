@@ -46,5 +46,9 @@ Source: "..\dist\installed\AutoToolkit\*"; DestDir: "{app}"; Flags: ignoreversio
 Name: "{autoprograms}\Auto Toolkit"; Filename: "{app}\AutoToolkit.exe"
 Name: "{autodesktop}\Auto Toolkit"; Filename: "{app}\AutoToolkit.exe"; Tasks: desktopicon
 
+[UninstallRun]
+; Otherwise Windows would keep trying to start an app that is gone.
+Filename: "{app}\AutoToolkit.exe"; Parameters: "--stop-auto-tidy"; RunOnceId: "StopAutoTidy"; Flags: runhidden
+
 [Run]
 Filename: "{app}\AutoToolkit.exe"; Description: "{cm:LaunchProgram,Auto Toolkit}"; Flags: nowait postinstall skipifsilent

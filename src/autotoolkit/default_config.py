@@ -42,3 +42,29 @@ DEFAULT_EXTENSION_MAP = {
 # Extensions the organizer never moves without asking (--interactive),
 # regardless of which config is loaded.
 SENSITIVE_EXTENSIONS = _types("key pem env pfx p12 ppk gpg pgp jks keystore kdbx ovpn")
+
+# Folder names when the app is in Arabic.
+ARABIC_FOLDERS = {
+    "Images": "صور",
+    "Videos": "فيديوهات",
+    "Documents": "مستندات",
+    "Archives": "ملفات مضغوطة",
+    "Code": "أكواد",
+    "Music": "موسيقى",
+    "Spreadsheets": "جداول بيانات",
+    "Applications": "برامج",
+    "Presentations": "عروض تقديمية",
+    "Ebooks": "كتب إلكترونية",
+    "Design": "تصميم",
+    "3D and CAD": "ملفات ثلاثية الأبعاد وهندسية",
+    "Fonts": "خطوط",
+    "Data": "بيانات",
+    "Contacts and Calendar": "جهات اتصال وتقويم",
+}
+
+
+def config_for(language: str) -> dict:
+    """The default rules, with folder names in the given language."""
+    if language != "ar":
+        return dict(DEFAULT_EXTENSION_MAP)
+    return {ARABIC_FOLDERS[name]: extensions for name, extensions in DEFAULT_EXTENSION_MAP.items()}

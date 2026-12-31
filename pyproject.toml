@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auto-toolkit-cli"
-version = "1.4.0"
-description = "A small CLI toolkit of everyday automation utilities: file organizing, duplicate finding, bulk renaming, disk usage reports, port scanning, image resizing, PDF-to-audio, and ad-hoc API requests."
+version = "1.5.0"
+description = "Everyday desktop tools in one offline app and command line: organize, rename, back up and search files, and work with images, PDFs and spreadsheets."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -31,9 +31,11 @@ dependencies = [
 
 [project.optional-dependencies]
 app = ["customtkinter>=5.2", "Pillow>=9.0", "Send2Trash>=1.8"]
-images = ["Pillow>=9.0"]
+images = ["Pillow>=9.0", "pillow-heif>=0.16", "pypdf>=4.0"]
+documents = ["pypdf>=4.0", "pypdfium2>=4.0", "openpyxl>=3.1"]
+read-text = ["Pillow>=9.0", "pillow-heif>=0.16", "pypdfium2>=4.0", "winrt-runtime>=3; sys_platform == 'win32'", "winrt-Windows.Media.Ocr>=3; sys_platform == 'win32'", "winrt-Windows.Graphics.Imaging>=3; sys_platform == 'win32'", "winrt-Windows.Storage.Streams>=3; sys_platform == 'win32'", "winrt-Windows.Globalization>=3; sys_platform == 'win32'", "winrt-Windows.Foundation>=3; sys_platform == 'win32'", "winrt-Windows.Foundation.Collections>=3; sys_platform == 'win32'"]
 audio = ["pyttsx3>=2.90", "comtypes>=1.2; sys_platform == 'win32'", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65", "audioop-lts>=0.2; python_version >= '3.13'"]
-all = ["customtkinter>=5.2", "Pillow>=9.0", "Send2Trash>=1.8", "pyttsx3>=2.90", "comtypes>=1.2; sys_platform == 'win32'", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65", "audioop-lts>=0.2; python_version >= '3.13'"]
+all = ["pillow-heif>=0.16", "pypdf>=4.0", "pypdfium2>=4.0", "openpyxl>=3.1", "winrt-runtime>=3; sys_platform == 'win32'", "winrt-Windows.Media.Ocr>=3; sys_platform == 'win32'", "winrt-Windows.Graphics.Imaging>=3; sys_platform == 'win32'", "winrt-Windows.Storage.Streams>=3; sys_platform == 'win32'", "winrt-Windows.Globalization>=3; sys_platform == 'win32'", "winrt-Windows.Foundation>=3; sys_platform == 'win32'", "winrt-Windows.Foundation.Collections>=3; sys_platform == 'win32'", "customtkinter>=5.2", "Pillow>=9.0", "Send2Trash>=1.8", "pyttsx3>=2.90", "comtypes>=1.2; sys_platform == 'win32'", "pdfplumber>=0.10", "pydub>=0.25", "tqdm>=4.65", "audioop-lts>=0.2; python_version >= '3.13'"]
 dev = ["pytest>=7.0", "pytest-cov>=4.0"]
 
 [project.urls]

@@ -19,7 +19,7 @@ pytest
    and `main(argv=None, prog=None)`. Keep the logic in plain functions so it
    can be imported and tested.
 2. Register it in `SUBCOMMANDS` in `src/autotoolkit/cli.py`.
-3. Add a page for it in `src/autotoolkit/app/pages.py`, its wording in both
+3. Add a page for it in `src/autotoolkit/app/pages/` and list it in `GROUPS`, its wording in both
    languages in `texts.py`, and an icon in `icons.py`.
 4. Add `tests/test_your_command.py`.
 5. Add a row to the command table in `README.md` and a line to `CHANGELOG.md`.
